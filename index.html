@@ -1,0 +1,1955 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080D">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="StellarIS — Space Mission Design Game">
+<meta property="og:description" content="Design a spacecraft, launch it to the Moon or Mars and learn why missions succeed or fail.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230E121B'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='4.6' transform='rotate(-28 16 16)' fill='none' stroke='%237B93FF' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='16' r='4.2' fill='%23A9B8FF'/%3E%3Ccircle cx='25.2' cy='11.4' r='1.8' fill='%23FFB938'/%3E%3C/svg%3E">
+<title>StellarIS — Space Mission Design Game</title>
+<meta name="description" content="Turn-based space mission design game for 1–4 players: design a spacecraft, launch it to the Moon or Mars, handle anomalies and learn why missions succeed or fail.">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #06080D; --bg2: #0A0D14;
+  --panel: #0E121B; --panel2: #141926; --panel3: #1B2132;
+  --line: #242C3D; --line2: #333D53;
+  --accent: #7B93FF; --accent2: #A9B8FF; --accent-ink: #090E26;
+  --warn: #FFB938; --bad: #FF5468; --good: #3ED598;
+  --text: #ECEFF6; --text2: #C6CCDB; --muted: #8A93A8;
+  --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --r: 14px; --r2: 10px;
+  --ring: 0 0 0 3px rgba(123,147,255,.28);
+  --shadow: 0 1px 0 rgba(255,255,255,.035) inset, 0 12px 32px -12px rgba(0,0,0,.65);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body { min-height: 100vh; display: flex; flex-direction: column; background:
+  radial-gradient(1100px 560px at 85% -12%, rgba(123,147,255,.13), transparent 60%),
+  radial-gradient(900px 520px at -10% 108%, rgba(255,185,56,.06), transparent 60%), var(--bg); }
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.75), transparent 60%),
+    radial-gradient(1px 1px at 28% 72%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 46% 34%, rgba(255,255,255,.65), transparent 60%),
+    radial-gradient(1px 1px at 63% 88%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1.3px 1.3px at 78% 14%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1px 1px at 91% 56%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1px 1px at 6% 52%, rgba(255,255,255,.4), transparent 60%),
+    radial-gradient(1px 1px at 55% 8%, rgba(255,255,255,.5), transparent 60%); }
+body > * { position: relative; z-index: 1; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+::selection { background: rgba(123,147,255,.35); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mono, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+/* ---------- top bar ---------- */
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 20px;
+  border-bottom: 1px solid var(--line); background: rgba(6,8,13,.78); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
+.brand { font-weight: 800; letter-spacing: .14em; font-size: 1rem; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.brand svg { width: 28px; height: 28px; flex: none; }
+.brand small { font-weight: 500; color: var(--muted); letter-spacing: .02em; text-transform: none; font-size: .78rem; padding-left: 10px; border-left: 1px solid var(--line2); }
+.steps { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; }
+.steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.steps li + li::before { content: ""; width: 22px; height: 1px; background: var(--line2); }
+.steps li span { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; font: 600 .65rem var(--mono); }
+.steps li.done { color: var(--text2); } .steps li.done span { background: var(--panel3); border-color: var(--accent); color: var(--accent); }
+.steps li.now { color: var(--text); font-weight: 700; } .steps li.now span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 4px rgba(123,147,255,.18); }
+.tright { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.turn { font-size: .85rem; color: var(--muted); text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.turn b { color: var(--text); }
+.iconbtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); display: grid; place-items: center; color: var(--text2); transition: border-color .15s, color .15s, background .15s; flex: none; }
+.iconbtn:hover { border-color: var(--accent); color: var(--text); }
+.iconbtn svg { width: 18px; height: 18px; }
+.iconbtn .off { display: none; } .iconbtn[aria-pressed="true"] .on { display: none; } .iconbtn[aria-pressed="true"] .off { display: block; }
+main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 20px 12px; flex: 1; animation: rise .35s ease both; outline: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+h1, h2, h3 { margin: 0 0 .5em; line-height: 1.15; letter-spacing: -.015em; }
+h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -.035em; }
+h1 em { font-style: normal; background: linear-gradient(100deg, #A9B8FF, #7B93FF 45%, #FFB938); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; color: var(--accent2); display: flex; align-items: center; gap: 10px; }
+h3 .n { width: 22px; height: 22px; border-radius: 7px; background: rgba(123,147,255,.14); border: 1px solid rgba(123,147,255,.4); color: var(--accent2); display: grid; place-items: center; font: 700 .7rem var(--mono); letter-spacing: 0; }
+p { margin: 0 0 .8em; }
+.muted { color: var(--muted); }
+.panel { background: linear-gradient(180deg, rgba(255,255,255,.022), rgba(255,255,255,0) 40%), var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; box-shadow: var(--shadow); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px;
+  border-radius: 10px; border: 1px solid var(--line2); background: var(--panel2); font-weight: 600; letter-spacing: .01em; transition: border-color .15s, background .15s, transform .08s, box-shadow .15s; }
+.btn:hover:not(:disabled) { border-color: var(--accent); background: var(--panel3); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(180deg, #93A7FF, #7B93FF); color: var(--accent-ink); border-color: #93A7FF; box-shadow: 0 6px 20px -6px rgba(123,147,255,.7), 0 1px 0 rgba(255,255,255,.35) inset; }
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #A9B8FF, #8CA0FF); }
+.btn.lg { min-height: 52px; font-size: 1.02rem; padding: 12px 26px; }
+.btn.warn { border-color: var(--warn); color: var(--warn); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { min-height: 36px; padding: 6px 14px; font-size: .88rem; border-radius: 9px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spacer { flex: 1; }
+.grid { display: grid; gap: 14px; }
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 .72rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent2); padding: 5px 12px; border: 1px solid rgba(123,147,255,.35); background: rgba(123,147,255,.08); border-radius: 999px; margin-bottom: 18px; }
+.eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); }
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: start; }
+.hero .lead { font-size: 1.1rem; color: var(--text2); max-width: 56ch; }
+.orbitviz { width: 100%; max-width: 520px; margin: 6px 0 22px; display: block; }
+.orbitviz .dot { offset-rotate: 0deg; animation: fly 14s linear infinite; }
+@keyframes fly { to { offset-distance: 100%; } }
+.stats { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 28px; justify-content: start; margin: 0 0 22px; padding: 14px 0; border-block: 1px solid var(--line); }
+.stats div b { display: block; font: 700 1.35rem var(--mono); color: var(--text); }
+.stats div span { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.how { padding-left: 1.2rem; margin: 0; }
+.how li { margin-bottom: 6px; }
+.how li::marker { color: var(--accent); font-weight: 700; }
+.seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; background: var(--panel2); }
+.seg button { min-width: 48px; min-height: 44px; border: 0; background: transparent; border-right: 1px solid var(--line2); font-weight: 700; transition: background .15s; }
+.seg button:hover { background: var(--panel3); }
+.seg button:last-child { border-right: 0; }
+.seg button.small { min-height: 36px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.field { display: grid; gap: 6px; }
+.field label { font-size: .78rem; color: var(--muted); letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+.field input[type=text], .field input[type=number] { min-height: 46px; border-radius: 10px; border: 1px solid var(--line2); background: var(--bg2); padding: 8px 14px; transition: border-color .15s, box-shadow .15s; }
+.field input:hover { border-color: #43506b; }
+.field input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.pchip { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+/* objective cards */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.card { text-align: left; background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0) 45%), var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; display: grid; gap: 10px; align-content: start; transition: border-color .18s, transform .18s, box-shadow .18s; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+.card::after { content: ""; position: absolute; inset: auto -30% -60% -30%; height: 70%; background: radial-gradient(closest-side, rgba(123,147,255,.18), transparent); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.card:hover { border-color: var(--accent); transform: translateY(-3px); }
+.card:hover::after { opacity: 1; }
+.card b { font-size: 1.12rem; letter-spacing: -.01em; }
+.card .icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgba(123,147,255,.1); border: 1px solid rgba(123,147,255,.3); color: var(--accent2); }
+.card .icon svg { width: 30px; height: 30px; }
+.card .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .84rem; padding-top: 10px; border-top: 1px solid var(--line); }
+.card .kv span:nth-child(odd) { color: var(--muted); }
+.card .kv span:nth-child(even) { text-align: right; }
+.pips { display: inline-flex; gap: 4px; justify-content: flex-end; align-items: center; }
+.pips i { width: 14px; height: 5px; border-radius: 3px; background: var(--line2); }
+.pips i.on { background: var(--accent); box-shadow: 0 0 8px rgba(123,147,255,.6); }
+.banner { border: 1px solid rgba(123,147,255,.4); background: linear-gradient(90deg, rgba(123,147,255,.12), rgba(123,147,255,.03)); border-radius: var(--r2); padding: 12px 16px; margin-bottom: 22px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* design */
+.design { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 20px; align-items: start; }
+.parts { display: grid; gap: 16px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+.opt { text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--r2); padding: 12px 14px; display: grid; gap: 4px; min-height: 44px; align-content: start; position: relative; transition: border-color .15s, background .15s, transform .12s; }
+.opt:hover:not(:disabled) { border-color: var(--line2); background: var(--panel3); transform: translateY(-1px); }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), 0 8px 24px -12px rgba(123,147,255,.6); background: linear-gradient(180deg, rgba(123,147,255,.16), rgba(123,147,255,.05)); }
+.opt[aria-pressed="true"]::after { content: ""; position: absolute; top: 10px; right: 10px; width: 16px; height: 16px; border-radius: 50%; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.3l2.5 2.5 5-5.2' fill='none' stroke='%23090E26' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat; }
+.opt .t { font-weight: 700; font-size: .95rem; padding-right: 22px; }
+.opt .s { font-size: .74rem; color: var(--accent2); font-family: var(--mono); line-height: 1.45; }
+.opt .d { font-size: .8rem; color: var(--text2); }
+.opt .tag { font-size: .7rem; color: var(--warn); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.opt:disabled { opacity: .38; cursor: not-allowed; }
+.slider { display: grid; gap: 8px; }
+.slider input { width: 100%; accent-color: var(--accent); height: 32px; }
+.meters { position: sticky; top: 76px; display: grid; gap: 12px; max-height: calc(100vh - 92px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.meter { display: grid; gap: 5px; }
+.meter .h { display: flex; justify-content: space-between; gap: 8px; font-size: .84rem; color: var(--text2); }
+.meter .h b { font-family: var(--mono); font-weight: 600; font-size: .8rem; }
+.bar { position: relative; height: 8px; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; overflow: visible; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 6px; transition: width .25s ease, background .2s; }
+.bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: .8; border-radius: 1px; }
+.meter.good .bar i { background: linear-gradient(90deg, #2BB67E, var(--good)); box-shadow: 0 0 10px rgba(62,213,152,.35); }
+.meter.warn .bar i { background: linear-gradient(90deg, #E39A1A, var(--warn)); box-shadow: 0 0 10px rgba(255,185,56,.35); }
+.meter.bad .bar i { background: linear-gradient(90deg, #E03650, var(--bad)); box-shadow: 0 0 10px rgba(255,84,104,.4); }
+.meter.good .h b { color: var(--good); } .meter.warn .h b { color: var(--warn); } .meter.bad .h b { color: var(--bad); }
+.formula { font-family: var(--mono); font-size: .7rem; color: var(--muted); word-break: break-word; line-height: 1.45; }
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; font-size: .85rem; }
+.checks li { display: grid; grid-template-columns: 20px 1fr; gap: 6px; color: var(--text2); }
+.checks .ok::before { content: "✓"; color: var(--good); font-weight: 800; } .checks .wn::before { content: "!"; color: var(--warn); font-weight: 800; text-align: center; } .checks .no::before { content: "✗"; color: var(--bad); font-weight: 800; }
+.massline { font-size: .78rem; color: var(--muted); font-family: var(--mono); }
+.launch { margin-top: 2px; }
+/* flight */
+.flight { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
+.viewport { position: relative; background: #05070C; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; aspect-ratio: 16 / 10; min-height: 260px; box-shadow: var(--shadow), 0 0 0 1px rgba(0,0,0,.4); }
+.viewport::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 90px rgba(0,0,0,.55); border-radius: inherit; }
+.viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.viewport.cine .vlabel { display: none; }
+.padctl { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 3; display: flex; gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.padctl button { min-width: 64px; min-height: 52px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(14,18,27,.82); backdrop-filter: blur(6px); font-weight: 700; touch-action: none; }
+.padctl .thrust { min-width: 130px; letter-spacing: .12em; font-size: .85rem; color: var(--warn); border-color: rgba(255,185,56,.5); }
+.padctl button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.padctl .thrust.on { background: var(--warn); color: #2a1a00; border-color: var(--warn); }
+.skip { position: absolute; right: 12px; bottom: 26px; z-index: 3; }
+.craft { width: 100%; height: 210px; display: block; border: 1px solid var(--line); border-radius: var(--r2); background: #05070C; }
+.vlabel { position: absolute; left: 14px; top: 12px; z-index: 2; font-size: .74rem; color: var(--muted); font-family: var(--mono); letter-spacing: .04em; pointer-events: none; }
+.phase { position: absolute; right: 14px; top: 10px; z-index: 2; font: 600 .74rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border: 1px solid rgba(123,147,255,.6); border-radius: 999px; color: var(--accent2); background: rgba(5,7,12,.7); backdrop-filter: blur(4px); }
+.tele { display: grid; gap: 9px; align-content: start; }
+.tele .t { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding-bottom: 7px; font-size: .88rem; }
+.tele .t span { color: var(--muted); }
+.tele .t b { font-family: var(--mono); font-weight: 600; text-align: right; font-size: .84rem; }
+.tele .big b { color: var(--accent2); font-size: 1.2rem; }
+.log { max-height: 230px; overflow: auto; font-size: .82rem; display: grid; gap: 6px; padding-right: 4px; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
+.log div { display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
+.log .d { font-family: var(--mono); color: var(--muted); font-size: .74rem; }
+.log .good { color: var(--good); } .log .warn { color: var(--warn); } .log .bad { color: var(--bad); }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+/* modal */
+.modal { position: fixed; inset: 0; z-index: 50; background: rgba(3,5,10,.74); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display: grid; place-items: center; padding: 16px; animation: fade .2s ease both; }
+.modal[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.dialog { width: min(660px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: linear-gradient(180deg, rgba(255,185,56,.07), rgba(255,185,56,0) 120px), var(--panel); border: 1px solid rgba(255,185,56,.55); border-radius: 16px; padding: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 4px rgba(255,185,56,.06); animation: pop .25s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+.alarm { display: flex; align-items: center; gap: 10px; color: var(--warn); font-family: var(--mono); font-size: .74rem; letter-spacing: .14em; margin-bottom: 10px; }
+.alarm i { width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.choice { display: grid; gap: 8px; text-align: left; width: 100%; background: var(--panel2); border: 1px solid var(--line2); border-radius: 12px; padding: 14px 16px; margin-top: 10px; transition: border-color .15s, background .15s, transform .12s; }
+.choice:hover { border-color: var(--accent); background: var(--panel3); transform: translateY(-1px); }
+.choice .t { font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .72rem; font-family: var(--mono); border: 1px solid var(--line2); border-radius: 999px; padding: 2px 9px; color: var(--text2); background: rgba(255,255,255,.02); }
+.chip.cost { color: var(--warn); border-color: rgba(255,185,56,.45); }
+.chip.risk { color: var(--bad); border-color: rgba(255,84,104,.5); }
+.chip.free { color: var(--good); border-color: rgba(62,213,152,.45); }
+.lesson { margin-top: 14px; font-size: .85rem; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; }
+/* report */
+.outcome { font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 800; letter-spacing: -.03em; margin: 6px 0 8px; }
+.outcome.success { color: var(--good); text-shadow: 0 0 36px rgba(62,213,152,.35); } .outcome.partial { color: var(--warn); text-shadow: 0 0 36px rgba(255,185,56,.3); } .outcome.failure { color: var(--bad); text-shadow: 0 0 36px rgba(255,84,104,.35); }
+.report { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+.rcheck { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.rcheck:last-child { border-bottom: 0; }
+.rcheck .ic { font-weight: 800; font-size: 1rem; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
+.rcheck.good .ic { color: var(--good); background: rgba(62,213,152,.12); } .rcheck.warn .ic { color: var(--warn); background: rgba(255,185,56,.12); } .rcheck.bad .ic { color: var(--bad); background: rgba(255,84,104,.12); }
+.rcheck b { display: block; }
+.rcheck span { color: var(--text2); font-size: .9rem; }
+.score { font-family: var(--mono); font-size: 2.4rem; font-weight: 700; color: var(--accent2); line-height: 1.1; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; }
+td.n { font-family: var(--mono); text-align: right; } th.n { text-align: right; }
+tr.me td { background: rgba(123,147,255,.09); }
+tbody tr:hover td { background: rgba(255,255,255,.02); }
+.tag-s { color: var(--good); } .tag-p { color: var(--warn); } .tag-f { color: var(--bad); }
+.footer { color: var(--muted); font-size: .74rem; text-align: center; padding: 28px 20px 34px; border-top: 1px solid var(--line); margin-top: 28px; line-height: 1.6; }
+.footer kbd { font: 600 .7rem var(--mono); border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; background: var(--panel2); color: var(--text2); }
+.footer b { color: var(--text2); letter-spacing: .12em; }
+@media (max-width: 1040px) { .steps li:not(.now) b { display: none; } .steps li + li::before { width: 10px; } }
+@media (max-width: 960px) {
+  .design, .flight, .report, .hero { grid-template-columns: 1fr; }
+  .meters { position: static; max-height: none; overflow: visible; }
+  .design .meters { order: -1; }
+  .top { grid-template-columns: 1fr auto; }
+  .steps { display: none; }
+}
+@media (max-width: 560px) {
+  main { padding: 16px 14px 8px; }
+  .panel { padding: 14px; }
+  .brand small { display: none; }
+  .top { padding: 8px 14px; }
+  .stats { grid-template-columns: repeat(2, auto); }
+  .opts { grid-template-columns: 1fr 1fr; }
+  .opt .d { display: none; }
+  .viewport { aspect-ratio: 1 / 1; }
+  table { font-size: .8rem; }
+  .turn { max-width: 38vw; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } }
+.steps li b { font-weight: inherit; }
+h1:focus, h2:focus { outline: none; }
+.row h2 .ico { width: 1.2em; height: 1.2em; color: var(--accent2); margin-right: 4px; }
+</style>
+</head>
+<body>
+<a class="sr" href="#app">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9B8FF"/><stop offset="1" stop-color="#7B93FF"/></linearGradient></defs><rect x="1" y="1" width="30" height="30" rx="9" fill="#0E121B" stroke="#333D53"/><ellipse cx="16" cy="16" rx="11" ry="4.6" transform="rotate(-28 16 16)" fill="none" stroke="url(#lg)" stroke-width="1.6"/><circle cx="16" cy="16" r="4.2" fill="url(#lg)"/><circle cx="25.2" cy="11.4" r="1.7" fill="#FFB938"/></svg>
+    StellarIS <small>Space Mission Design Game</small>
+  </div>
+  <ol class="steps" id="steps" aria-label="Game progress"></ol>
+  <div class="tright">
+    <div class="turn" id="turnInfo"></div>
+    <button class="iconbtn" id="mute" aria-pressed="false" aria-label="Sound effects" title="Sound effects on/off">
+      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+    </button>
+  </div>
+</header>
+<main id="app" tabindex="-1"></main>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="anomTitle"></div>
+<footer class="footer">
+  <b>STELLARIS</b> · Educational mission-design simulator<br>
+  <kbd>Space</kbd> pause / resume &nbsp;·&nbsp; <kbd>1</kbd>–<kbd>4</kbd> choose an anomaly response<br>
+  Manual landing: hold <kbd>Space</kbd> / <kbd>↑</kbd> to thrust, <kbd>←</kbd> <kbd>→</kbd> to steer<br>
+  Part values are approximate public figures or teaching assumptions and are kept in named data objects at the top of the script so they can be replaced with real NASA data.
+</footer>
+
+<script>
+'use strict';
+/* =====================================================================================
+ * DATA — every number the game uses lives here. Replace with real NASA / vendor values.
+ * Units are in the property names (Kg, W, M = millions of US$, Ms = m/s, Krad, Kbps, AU).
+ * ===================================================================================== */
+const CONSTANTS = {
+  G0: 9.80665,                     // standard gravity, m/s²
+  SOLAR_CONSTANT_W_M2: 1361,       // solar irradiance at 1 AU
+  AU_KM: 149597870.7,
+  LIGHT_SPEED_KM_S: 299792.458,
+  EARTH_PERIOD_DAYS: 365.256,
+  MARS_PERIOD_DAYS: 686.98,
+  MARS_ORBIT_AU: 1.5237,
+  MOON_PERIOD_DAYS: 27.3217,
+  EARTH_MOON_KM: 384400,
+  LEO_RADIUS_KM: 6678,             // ~300 km parking orbit
+  ELECTRIC_BELT_DOSE_MULTIPLIER: 15 // slow electric spirals linger in the Van Allen belts
+};
+
+const SOLAR_CELLS = { efficiency: 0.29, packingAndLosses: 0.80 }; // triple-junction cells, array-level losses
+
+const SPACECRAFT_BUS = {
+  name: 'Standard bus (structure, avionics, thermal, battery, ADCS)',
+  massKg: 220, costM: 60, powerW: 80,
+  tankMassFraction: 0.12,          // tank + feed system mass per kg of propellant
+  radiationToleranceKrad: 20       // total ionizing dose the electronics tolerate
+};
+
+const _svg = p => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  moonOrbit:   _svg('<circle cx="12" cy="12" r="4.6"/><circle cx="10.6" cy="11" r=".9"/><circle cx="13.6" cy="13.4" r=".6"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/><circle cx="20" cy="8.3" r="1.1" fill="currentColor" stroke="none"/>'),
+  moonLanding: _svg('<path d="M2.5 20h19"/><path d="M12 3.5v9.5"/><path d="M8.6 9.8L12 13.2l3.4-3.4"/><path d="M6.5 20l2-3.2h7l2 3.2"/><path d="M5 16.8h14"/>'),
+  marsOrbit:   _svg('<circle cx="12" cy="12" r="4.6"/><path d="M7.8 11h8.4M8.3 13.6h7.4"/><ellipse cx="12" cy="12" rx="10" ry="3.8" transform="rotate(-24 12 12)"/><circle cx="4" cy="15.7" r="1.1" fill="currentColor" stroke="none"/>'),
+  marsLander:  _svg('<path d="M4.5 9.5a7.5 5.5 0 0 1 15 0z"/><path d="M5.5 9.5L10 16.5M18.5 9.5L14 16.5M12 4.2v5.3"/><rect x="9.2" y="16.5" width="5.6" height="3" rx="1"/><path d="M8 21.5h8"/>')
+};
+
+// Required Δv is counted from the low Earth parking orbit the launch vehicle delivers to.
+const OBJECTIVES = {
+  moon_orbit: {
+    name: 'Moon orbit', body: 'moon', landing: false, icon: ICON.moonOrbit,
+    summary: 'Map the Moon from a low polar orbit.',
+    dvRequiredMs: 4000,            // TLI ~3.1 km/s + lunar orbit insertion ~0.9 km/s
+    budgetM: 250, transitDays: 5, transitDaysElectric: 180, electricDvFactor: 1.6,
+    opsDays: 90, sunDistanceAU: 1.0, surfaceDustFactor: 1, heaterW: 0,
+    beltDoseKrad: 1.5, cruiseDoseKradPerDay: 0.04, opsDoseKradPerDay: 0.03,
+    scienceMultiplier: 1.0, minScience: 50, landingReliability: null, anomalyCount: 3,
+    realMission: 'Lunar Reconnaissance Orbiter (NASA, 2009) has mapped the Moon from polar orbit for over 15 years.'
+  },
+  moon_landing: {
+    name: 'Moon landing', body: 'moon', landing: true, icon: ICON.moonLanding,
+    summary: 'Soft-land near the south pole and study the surface for one lunar day.',
+    dvRequiredMs: 5900,            // TLI + LOI + powered descent ~1.9 km/s
+    budgetM: 400, transitDays: 5, transitDaysElectric: null, electricDvFactor: 1,
+    opsDays: 14, sunDistanceAU: 1.0, surfaceDustFactor: 1, heaterW: 20,
+    beltDoseKrad: 1.5, cruiseDoseKradPerDay: 0.04, opsDoseKradPerDay: 0.02,
+    scienceMultiplier: 1.3, minScience: 60, landingReliability: 0.95, anomalyCount: 3,
+    realMission: 'Chandrayaan-3 (ISRO, 2023) soft-landed near the lunar south pole and operated for one lunar day.'
+  },
+  mars_orbit: {
+    name: 'Mars orbit', body: 'mars', landing: false, icon: ICON.marsOrbit,
+    summary: 'Enter Mars orbit and survey the surface and subsurface.',
+    dvRequiredMs: 5700,            // TMI ~3.6 km/s + capture to low orbit ~2.1 km/s (no aerobraking modelled)
+    budgetM: 550, transitDays: 259, transitDaysElectric: 520, electricDvFactor: 1.6,
+    opsDays: 120, sunDistanceAU: 1.5237, surfaceDustFactor: 1, heaterW: 0,
+    beltDoseKrad: 1.5, cruiseDoseKradPerDay: 0.04, opsDoseKradPerDay: 0.03,
+    scienceMultiplier: 1.6, minScience: 80, landingReliability: null, anomalyCount: 4,
+    realMission: 'Mars Reconnaissance Orbiter (NASA, 2006) carries HiRISE and SHARAD radar and relays rover data.'
+  },
+  mars_landing: {
+    name: 'Mars lander', body: 'mars', landing: true, icon: ICON.marsLander,
+    summary: 'Survive entry, descent and landing, then study the interior and soil.',
+    dvRequiredMs: 4300,            // TMI ~3.6 km/s + terminal descent ~0.7 km/s (aeroshell does the rest)
+    budgetM: 700, transitDays: 259, transitDaysElectric: null, electricDvFactor: 1,
+    opsDays: 90, sunDistanceAU: 1.5237, surfaceDustFactor: 0.7, heaterW: 40,
+    beltDoseKrad: 1.5, cruiseDoseKradPerDay: 0.04, opsDoseKradPerDay: 0.02,
+    scienceMultiplier: 2.0, minScience: 100, landingReliability: 0.90, anomalyCount: 4,
+    realMission: 'InSight (NASA, 2018) landed on Mars and measured marsquakes with its seismometer for four years.'
+  }
+};
+
+// modes: 'orbit' and/or 'surface'
+const INSTRUMENTS = {
+  wide_camera:   { name: 'Wide-angle camera', massKg: 8,  powerW: 15, dataKbps: 30,  costM: 15, science: 20, modes: ['orbit', 'surface'], desc: 'Context imaging.' },
+  hires_camera:  { name: 'High-resolution camera', massKg: 65, powerW: 60, dataKbps: 120, costM: 40, science: 40, modes: ['orbit'], desc: 'HiRISE-class telescope camera.' },
+  spectrometer:  { name: 'Infrared spectrometer', massKg: 30, powerW: 30, dataKbps: 20, costM: 25, science: 30, modes: ['orbit', 'surface'], desc: 'Maps minerals and water ice.' },
+  magnetometer:  { name: 'Magnetometer', massKg: 4, powerW: 5, dataKbps: 1, costM: 5, science: 10, modes: ['orbit', 'surface'], desc: 'Crustal magnetic fields.' },
+  radar:         { name: 'Ground-penetrating radar', massKg: 20, powerW: 70, dataKbps: 40, costM: 30, science: 30, modes: ['orbit'], desc: 'Sees buried ice layers.' },
+  seismometer:   { name: 'Seismometer', massKg: 30, powerW: 10, dataKbps: 2, costM: 20, science: 35, modes: ['surface'], desc: 'Listens to quakes to probe the interior.' },
+  drill_lab:     { name: 'Drill + sample lab', massKg: 40, powerW: 90, dataKbps: 5, costM: 45, science: 45, modes: ['surface'], desc: 'Analyses soil chemistry.' },
+  radiation_mon: { name: 'Radiation monitor', massKg: 3, powerW: 5, dataKbps: 1, costM: 4, science: 10, modes: ['orbit', 'surface'], desc: 'Dose environment for future crews.' }
+};
+
+const ENGINES = {
+  monoprop:   { name: 'Hydrazine monopropellant', type: 'chemical', ispS: 230, dryMassKg: 5, costM: 3, powerW: 0, allowLanding: true, desc: 'Simple and cheap, low efficiency.' },
+  hypergolic: { name: 'Hypergolic bipropellant', type: 'chemical', ispS: 320, dryMassKg: 15, costM: 8, powerW: 0, allowLanding: true, desc: 'Flight-proven workhorse (MMH/NTO).' },
+  methalox:   { name: 'Methane / oxygen', type: 'chemical', ispS: 360, dryMassKg: 60, costM: 20, powerW: 0, allowLanding: true, cryogenic: true, desc: 'Efficient but cryogenic: boil-off risk.' },
+  ion:        { name: 'Xenon ion thruster', type: 'electric', ispS: 3100, dryMassKg: 60, costM: 35, powerW: 1500, allowLanding: false, desc: 'Huge Isp, needs ~1.5 kW and months of thrusting. Cannot land.' }
+};
+
+const POWER_SYSTEMS = {
+  solar_s: { name: 'Solar array 2 m²', solarAreaM2: 2, rtgW: 0, massKg: 12, costM: 4, desc: 'Light and cheap.' },
+  solar_m: { name: 'Solar array 6 m²', solarAreaM2: 6, rtgW: 0, massKg: 30, costM: 10, desc: 'Balanced.' },
+  solar_l: { name: 'Solar array 12 m²', solarAreaM2: 12, rtgW: 0, massKg: 55, costM: 18, desc: 'Enough for electric propulsion.' },
+  rtg:     { name: 'MMRTG (radioisotope)', solarAreaM2: 0, rtgW: 110, massKg: 45, costM: 90, desc: '~110 W day and night, immune to dust.' },
+  hybrid:  { name: 'Solar 6 m² + MMRTG', solarAreaM2: 6, rtgW: 110, massKg: 75, costM: 100, desc: 'Redundant, expensive.' }
+};
+
+// Data rate falls with 1/d²; maxKbps is the radio's ceiling at short range.
+const ANTENNAS = {
+  lga:   { name: 'Low-gain antenna', massKg: 2, costM: 1, powerW: 15, kbpsAt1AU: 0.5, maxKbps: 64, desc: 'Omni, works near Earth.' },
+  mga:   { name: 'Medium-gain 0.8 m dish', massKg: 10, costM: 6, powerW: 30, kbpsAt1AU: 20, maxKbps: 2000, desc: 'Good for the Moon.' },
+  hga15: { name: 'High-gain 1.5 m dish', massKg: 25, costM: 14, powerW: 60, kbpsAt1AU: 150, maxKbps: 6000, desc: 'Deep-space standard.' },
+  hga3:  { name: 'High-gain 3 m dish', massKg: 50, costM: 28, powerW: 100, kbpsAt1AU: 600, maxKbps: 6000, desc: 'High data volume at Mars.' }
+};
+
+// attenuation = dose behind this shield / dose behind 1 mm Al (≈ exp(−(mm−1)/3))
+const SHIELDING = {
+  al1:  { name: '1 mm aluminium', mm: 1,  massKg: 5,  costM: 0, attenuation: 1.00 },
+  al3:  { name: '3 mm aluminium', mm: 3,  massKg: 16, costM: 1, attenuation: 0.51 },
+  al6:  { name: '6 mm aluminium', mm: 6,  massKg: 32, costM: 2, attenuation: 0.19 },
+  al10: { name: '10 mm aluminium', mm: 10, massKg: 54, costM: 3, attenuation: 0.05 }
+};
+
+// Capacity to low Earth orbit; approximate public list figures.
+const LAUNCH_VEHICLES = {
+  electron:    { name: 'Electron', leoKg: 300, costM: 8, reliability: 0.92, desc: 'Small launcher.' },
+  falcon9:     { name: 'Falcon 9 (reusable)', leoKg: 17500, costM: 70, reliability: 0.99, desc: 'Medium lift, low cost.' },
+  atlas551:    { name: 'Atlas V 551', leoKg: 18850, costM: 155, reliability: 0.995, desc: 'Excellent track record.' },
+  falconHeavy: { name: 'Falcon Heavy (expendable)', leoKg: 63800, costM: 150, reliability: 0.98, desc: 'Heavy lift.' }
+};
+
+// Added automatically for landing objectives.
+const LANDING_SYSTEMS = {
+  moon: { name: 'Landing legs, radar & throttleable descent', massKg: 120, costM: 40 },
+  mars: { name: 'Aeroshell, heat shield, parachute & retro-rockets', massKg: 450, costM: 150 }
+};
+
+const PROPELLANT_SLIDER = { minKg: 0, maxKg: 12000, stepKg: 50 };
+
+const SCORING = { pointsPerScience: 10, pointsPerMUnderBudget: 2, penaltyPerMOverBudget: 5, successBonus: 200 };
+
+/* Anomalies. phase: cruise | arrival (orbiters) | landing (landers) | ops.
+ * when: optional filters { body, landing, engineType, cryogenic, solar }.
+ * Option effects: costM, propKg, propPct, sciencePct (science lost), doseKrad (behind 1 mm),
+ * powerPct (solar output lost), dvExtraMs, risk { p, pIfRtg, lose | effects, text }. */
+const ANOMALIES = [
+  { id: 'solar_flare', phase: 'cruise', title: 'Solar particle event',
+    text: 'A coronal mass ejection is heading for the spacecraft. Proton flux will rise sharply for about three days.',
+    lesson: 'Radiation dose adds up over a mission. Shielding, safe modes and orientation all trade against science time.',
+    options: [
+      { label: 'Enter safe mode for three days', sciencePct: 5, result: 'Instruments off, electronics protected.' },
+      { label: 'Keep operating normally', doseKrad: 6, result: 'Electronics absorbed a large extra dose.' },
+      { label: 'Turn the propellant tank toward the Sun as a shield', propKg: 20, doseKrad: 2, result: 'The tank absorbed most protons; the attitude manoeuvre used propellant.' } ] },
+  { id: 'thruster_leak', phase: 'cruise', when: { engineType: 'chemical' }, title: 'Thruster valve leak',
+    text: 'Tank pressure is dropping slowly. One thruster branch has a leaking valve.',
+    lesson: 'Redundant thruster branches cost mass but let operators isolate failures instead of losing propellant.',
+    options: [
+      { label: 'Isolate the branch, fly on the backup thrusters', costM: 4, dvExtraMs: 80, result: 'Leak stopped. Backup thrusters are less efficient.' },
+      { label: 'Keep the schedule and accept the loss', propPct: 8, result: '8 % of the remaining propellant leaked away.' } ] },
+  { id: 'star_tracker', phase: 'cruise', title: 'Star tracker lost lock',
+    text: 'The star tracker stopped reporting. Attitude knowledge is degraded before the next trajectory correction.',
+    lesson: 'Navigation errors become propellant: every missed correction must be paid for with extra Δv later.',
+    options: [
+      { label: 'Reboot the star tracker (24 h)', risk: { p: 0.3, effects: { dvExtraMs: 150 }, text: 'The reboot failed; the team navigated on sun sensors.' }, result: 'Star tracker back online.' },
+      { label: 'Navigate with sun sensors only', dvExtraMs: 120, result: 'Coarser navigation; larger corrections needed.' } ] },
+  { id: 'micrometeoroid', phase: 'cruise', when: { solar: true }, title: 'Micrometeoroid strike on solar array',
+    text: 'A string of solar cells stopped producing power after a debris impact.',
+    lesson: 'Power margin protects a mission against degradation: design with 20–30 % more generation than demand.',
+    options: [
+      { label: 'Reconfigure the array strings', costM: 2, powerPct: 8, result: 'Most strings recovered.' },
+      { label: 'Accept the damage', powerPct: 20, result: 'Solar output permanently reduced by 20 %.' } ] },
+  { id: 'boiloff', phase: 'cruise', when: { cryogenic: true }, title: 'Cryogenic boil-off',
+    text: 'Liquid oxygen is warming faster than predicted and pressure is rising.',
+    lesson: 'Cryogenic propellants give higher Isp but need active thermal control over long cruises.',
+    options: [
+      { label: 'Vent boil-off gas', propPct: 6, result: 'Pressure safe; 6 % of propellant vented.' },
+      { label: 'Run the cryocooler at full power', costM: 2, sciencePct: 8, result: 'Propellant kept; power diverted from science.' } ] },
+  { id: 'ion_erosion', phase: 'cruise', when: { engineType: 'electric' }, title: 'Ion thruster grid erosion',
+    text: 'Telemetry shows faster-than-expected erosion of the accelerator grid.',
+    lesson: 'Electric propulsion runs for thousands of hours, so lifetime and wear are design drivers.',
+    options: [
+      { label: 'Throttle down to protect the grid', sciencePct: 15, result: 'Arrival delayed; fewer days for science.' },
+      { label: 'Keep full thrust', risk: { p: 0.2, lose: 'The ion thruster grid shorted out; the spacecraft was stranded short of its target.' }, result: 'The grid held.' } ] },
+  { id: 'software_leak', phase: 'ops', title: 'Flight software memory leak',
+    text: 'The flight computer resets every few days because of a memory leak.',
+    lesson: 'Software can be fixed in flight, but every patch carries risk. Testing is cheaper on the ground.',
+    options: [
+      { label: 'Upload a flight-software patch', costM: 3, risk: { p: 0.1, effects: { sciencePct: 10 }, text: 'The patch triggered safe mode and days were lost.' }, result: 'Patch installed cleanly.' },
+      { label: 'Schedule daily reboots', sciencePct: 6, result: 'Stable, with small daily gaps in data.' } ] },
+  { id: 'dsn_conflict', phase: 'ops', title: 'Deep Space Network conflict',
+    text: 'A higher-priority mission needs your DSN antenna passes this month.',
+    lesson: 'Ground stations are a shared, limited resource. Data you cannot downlink is science you lose.',
+    options: [
+      { label: 'Buy extra antenna time', costM: 8, result: 'Downlink schedule maintained.' },
+      { label: 'Accept fewer passes', sciencePct: 12, result: 'Some data was never sent home.' } ] },
+  { id: 'battery_cells', phase: 'ops', title: 'Battery cell degradation',
+    text: 'Two battery cells show high internal resistance. Eclipses and nights now drain the battery deeply.',
+    lesson: 'Batteries age with every cycle. Duty-cycling instruments trades science for lifetime.',
+    options: [
+      { label: 'Reduce instrument duty cycle', sciencePct: 15, result: 'Battery protected; less science per day.' },
+      { label: 'Keep full operations', risk: { p: 0.25, effects: { sciencePct: 50 }, text: 'The battery failed; operations were cut short.' }, result: 'The battery held.' } ] },
+  { id: 'dust_storm', phase: 'ops', when: { body: 'mars', landing: true }, title: 'Global dust storm',
+    text: 'A planet-wide dust storm is blocking most sunlight at the landing site.',
+    lesson: 'Opportunity was lost to a dust storm in 2018. RTGs keep landers alive when sunlight disappears.',
+    options: [
+      { label: 'Hibernate until the storm clears', sciencePct: 20, result: 'Lander survived in hibernation.' },
+      { label: 'Keep operating', risk: { p: 0.45, pIfRtg: 0.05, lose: 'Dust blocked the sunlight and the batteries froze. The lander fell silent.' }, result: 'The lander kept working through the storm.' } ] },
+  { id: 'insertion_burn', phase: 'arrival', when: { landing: false }, title: 'Engine under-performance before orbit insertion',
+    text: 'The main engine shows 4 % lower thrust in the pre-insertion test firing.',
+    lesson: 'Orbit insertion is a one-shot event. Δv margin is the insurance that turns surprises into survivable delays.',
+    options: [
+      { label: 'Extend the insertion burn', dvExtraMs: 150, result: 'Longer burn planned to reach the science orbit.' },
+      { label: 'Accept a higher, elliptical orbit', sciencePct: 20, result: 'Safe orbit, but lower-resolution science.' } ] },
+  { id: 'boulder_field', phase: 'landing', when: { body: 'moon' }, title: 'Hazard: boulder field at landing site',
+    text: 'Descent cameras show boulders larger than the lander legs can handle.',
+    lesson: 'Hazard detection and divert propellant are what let landers survive unknown terrain.',
+    options: [
+      { label: 'Divert to a safer spot', propKg: 40, result: 'Hovered and diverted 300 m.' },
+      { label: 'Land at the planned site', risk: { p: 0.3, lose: 'The lander struck a boulder and tipped over.' }, result: 'Touchdown between the boulders.' } ] },
+  { id: 'entry_winds', phase: 'landing', when: { body: 'mars' }, title: 'Strong winds during descent',
+    text: 'The parachute is drifting fast; the touchdown velocity is predicted to exceed limits.',
+    lesson: 'Entry, descent and landing (“seven minutes of terror”) runs autonomously: the radio delay is too long to intervene.',
+    options: [
+      { label: 'Extend the retro-rocket burn', propKg: 60, result: 'Velocity nulled before touchdown.' },
+      { label: 'Trust the parachute', risk: { p: 0.25, lose: 'The lander hit the ground too fast.' }, result: 'Touchdown within limits.' } ] }
+];
+
+const PLAYER_COLORS = ['#7B93FF', '#FFB938', '#3ED598', '#E58BFF'];
+const LEADERBOARD_KEY = 'stellaris.single.leaderboard.v1';
+
+/* =====================================================================================
+ * PHYSICS — educational models
+ * ===================================================================================== */
+function rocketDeltaV(ispS, wetKg, dryKg) {             // Tsiolkovsky: Δv = Isp·g0·ln(m_wet/m_dry)
+  if (dryKg <= 0 || wetKg <= dryKg) return 0;
+  return ispS * CONSTANTS.G0 * Math.log(wetKg / dryKg);
+}
+function solarPowerW(areaM2, sunDistanceAU, factor = 1) { // falls with 1/r²
+  return areaM2 * CONSTANTS.SOLAR_CONSTANT_W_M2 * SOLAR_CELLS.efficiency * SOLAR_CELLS.packingAndLosses / (sunDistanceAU ** 2) * factor;
+}
+function dataRateKbps(antenna, distanceAU) {
+  return Math.min(antenna.maxKbps, antenna.kbpsAt1AU / Math.max(distanceAU, 1e-6) ** 2);
+}
+function lightDelaySeconds(distanceKm) { return distanceKm / CONSTANTS.LIGHT_SPEED_KM_S; }
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function solveKepler(M, e) { let E = M; for (let i = 0; i < 12; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; }
+
+/* Trajectory geometry for the 2D view. Moon views are Earth-centred (km); Mars views are Sun-centred (AU). */
+function makeGeometry(obj, transitDays, electric) {
+  const T = transitDays;
+  if (obj.body === 'moon') {
+    const rp = CONSTANTS.LEO_RADIUS_KM, ra = CONSTANTS.EARTH_MOON_KM;
+    const w = 2 * Math.PI / CONSTANTS.MOON_PERIOD_DAYS;
+    const endAngle = electric ? 2 * Math.PI * 6 : Math.PI;
+    const m0 = endAngle - w * T;
+    const target = d => ({ x: ra * Math.cos(m0 + w * d), y: ra * Math.sin(m0 + w * d) });
+    const earth = () => ({ x: 0, y: 0 });
+    const transfer = d => {
+      const f = Math.min(1, Math.max(0, d / T));
+      if (electric) { const r = rp * (ra / rp) ** f; const a = endAngle * f; return { x: r * Math.cos(a), y: r * Math.sin(a) }; }
+      const a = (rp + ra) / 2, e = (ra - rp) / (ra + rp);
+      const E = solveKepler(Math.PI * f, e);
+      const nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+      const r = a * (1 - e * Math.cos(E));
+      return { x: r * Math.cos(nu), y: r * Math.sin(nu) };
+    };
+    const opsOffset = (d, landing) => {
+      const t = target(d);
+      if (landing) { const ang = m0 + w * d + Math.PI; return { x: t.x + 1737 * Math.cos(ang), y: t.y + 1737 * Math.sin(ang) }; }
+      const ph = d * 2 * Math.PI * 3; return { x: t.x + 9000 * Math.cos(ph), y: t.y + 9000 * Math.sin(ph) };
+    };
+    const craft = (d, landing) => d <= T ? transfer(d) : opsOffset(d, landing);
+    return { unit: 'km', T, target, earth, craft, distanceKm: (d, l) => { const c = craft(d, l); return Math.hypot(c.x, c.y); }, extent: ra * 1.12, sunDistanceAU: () => 1 };
+  }
+  const r1 = 1, r2 = CONSTANTS.MARS_ORBIT_AU;
+  const wE = 2 * Math.PI / CONSTANTS.EARTH_PERIOD_DAYS, wM = 2 * Math.PI / CONSTANTS.MARS_PERIOD_DAYS;
+  const endAngle = electric ? 2 * Math.PI * 1.1 : Math.PI;
+  const m0 = endAngle - wM * T;
+  const earth = d => ({ x: Math.cos(wE * d), y: Math.sin(wE * d) });
+  const target = d => ({ x: r2 * Math.cos(m0 + wM * d), y: r2 * Math.sin(m0 + wM * d) });
+  const transfer = d => {
+    const f = Math.min(1, Math.max(0, d / T));
+    if (electric) { const r = r1 + (r2 - r1) * (f * f * (3 - 2 * f)); const a = endAngle * f; return { x: r * Math.cos(a), y: r * Math.sin(a) }; }
+    const a = (r1 + r2) / 2, e = (r2 - r1) / (r2 + r1);
+    const E = solveKepler(Math.PI * f, e);
+    const nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+    const r = a * (1 - e * Math.cos(E));
+    return { x: r * Math.cos(nu), y: r * Math.sin(nu) };
+  };
+  const opsOffset = (d, landing) => {
+    const t = target(d);
+    if (landing) return t;
+    const ph = d * 2 * Math.PI * 2; return { x: t.x + 0.035 * Math.cos(ph), y: t.y + 0.035 * Math.sin(ph) };
+  };
+  const craft = (d, landing) => d <= T ? transfer(d) : opsOffset(d, landing);
+  return { unit: 'AU', T, target, earth, craft,
+    distanceKm: (d, l) => { const c = craft(d, l), e = earth(d); return Math.hypot(c.x - e.x, c.y - e.y) * CONSTANTS.AU_KM; },
+    extent: r2 * 1.12, sunDistanceAU: (d, l) => { const c = craft(d, l); return Math.max(0.9, Math.hypot(c.x, c.y)); } };
+}
+
+/* Full design analysis: masses, Δv, power, budget, data link, radiation, Go/No-Go items. */
+function analyze(design, objKey) {
+  const o = OBJECTIVES[objKey];
+  const eng = ENGINES[design.engine], pwr = POWER_SYSTEMS[design.power], ant = ANTENNAS[design.antenna];
+  const sh = SHIELDING[design.shield], lv = LAUNCH_VEHICLES[design.launcher];
+  const mode = o.landing ? 'surface' : 'orbit';
+  const instr = design.instruments.map(id => ({ id, ...INSTRUMENTS[id] }));
+  const usable = instr.filter(i => i.modes.includes(mode));
+  const landKit = o.landing ? LANDING_SYSTEMS[o.body] : null;
+  const electric = eng.type === 'electric';
+  const tankKg = design.propellantKg * SPACECRAFT_BUS.tankMassFraction;
+  const instrMass = instr.reduce((s, i) => s + i.massKg, 0);
+  const dryKg = SPACECRAFT_BUS.massKg + instrMass + eng.dryMassKg + pwr.massKg + ant.massKg + sh.massKg + (landKit ? landKit.massKg : 0) + tankKg;
+  const wetKg = dryKg + design.propellantKg;
+  const dvAvail = rocketDeltaV(eng.ispS, wetKg, dryKg);
+  const dvReq = o.dvRequiredMs * (electric ? o.electricDvFactor : 1);
+  const costM = SPACECRAFT_BUS.costM + instr.reduce((s, i) => s + i.costM, 0) + eng.costM + pwr.costM + ant.costM + sh.costM + lv.costM + (landKit ? landKit.costM : 0);
+  const transitDays = electric ? (o.transitDaysElectric || o.transitDays) : o.transitDays;
+  const geo = makeGeometry(o, transitDays, electric);
+  // power at the target
+  const solarW = solarPowerW(pwr.solarAreaM2, o.sunDistanceAU, o.surfaceDustFactor);
+  const genW = solarW + pwr.rtgW;
+  const busNeedW = SPACECRAFT_BUS.powerW + ant.powerW + o.heaterW;
+  const instrW = usable.reduce((s, i) => s + i.powerW, 0);
+  const demandW = busNeedW + instrW;
+  // electric propulsion power during cruise (mean of departure and arrival sun distance)
+  const cruiseAU = (1 + o.sunDistanceAU) / 2;
+  const cruiseGenW = solarPowerW(pwr.solarAreaM2, cruiseAU) + pwr.rtgW;
+  const ionFactor = electric ? Math.max(0, Math.min(1, (cruiseGenW - SPACECRAFT_BUS.powerW) / eng.powerW)) : 1;
+  // communications: mean Earth distance during operations
+  let sum = 0; const N = 24;
+  for (let k = 0; k <= N; k++) sum += geo.distanceKm(transitDays + o.opsDays * k / N, o.landing);
+  const commKm = sum / (N + 1), commAU = commKm / CONSTANTS.AU_KM;
+  const rateKbps = dataRateKbps(ant, commAU);
+  const needKbps = usable.reduce((s, i) => s + i.dataKbps, 0);
+  const commFrac = needKbps > 0 ? Math.min(1, rateKbps / needKbps) : 1;
+  // radiation (behind the selected shield)
+  const beltDose = o.beltDoseKrad * (electric ? CONSTANTS.ELECTRIC_BELT_DOSE_MULTIPLIER : 1);
+  const doseKrad = (beltDose + transitDays * o.cruiseDoseKradPerDay + o.opsDays * o.opsDoseKradPerDay) * sh.attenuation;
+  const tol = SPACECRAFT_BUS.radiationToleranceKrad;
+  const scienceBase = usable.reduce((s, i) => s + i.science, 0) * o.scienceMultiplier;
+  const powerFrac = genW >= demandW ? 1 : genW < busNeedW ? 0 : (genW - busNeedW) / Math.max(1, instrW);
+
+  const blockers = [], warnings = [];
+  if (costM > o.budgetM) blockers.push(`Over the $${o.budgetM}M cost cap by $${fmt(costM - o.budgetM)}M.`);
+  if (!instr.length) blockers.push('No science instruments selected.');
+  if (o.landing && !eng.allowLanding) blockers.push(`${eng.name} cannot brake for a landing. Choose a chemical engine.`);
+  if (wetKg > lv.leoKg) warnings.push(`Launch mass ${fmt(wetKg)} kg exceeds the ${lv.name} capacity of ${fmt(lv.leoKg)} kg.`);
+  if (dvAvail < dvReq) warnings.push(`Δv short by ${fmt(dvReq - dvAvail)} m/s. Add propellant or a higher-Isp engine.`);
+  else if (dvAvail < dvReq * 1.05) warnings.push('Δv margin below 5 %. Anomalies may use it up.');
+  if (genW < busNeedW) warnings.push(`Power at target (${fmt(genW)} W) cannot even run the bus (${fmt(busNeedW)} W).`);
+  else if (genW < demandW) warnings.push(`Power deficit at target: instruments limited to ${pct(powerFrac)} duty.`);
+  else if (genW < demandW * 1.2) warnings.push('Power margin below 20 %.');
+  if (electric && ionFactor < 1) warnings.push(`Ion thruster gets only ${pct(ionFactor)} of its ${eng.powerW} W in cruise.`);
+  if (commFrac < 1) warnings.push(`Data link ${fmt1(rateKbps)} kbps < ${fmt(needKbps)} kbps needed: ${pct(1 - commFrac)} of data lost.`);
+  if (doseKrad > tol) warnings.push(`Radiation ${fmt1(doseKrad)} krad exceeds the ${tol} krad tolerance. Add shielding.`);
+  if (instr.length > usable.length) warnings.push(`${instr.length - usable.length} instrument(s) cannot work on this objective.`);
+  if (o.landing && pwr.rtgW === 0 && o.body === 'mars') warnings.push('Solar-only Mars lander: vulnerable to dust storms.');
+
+  return { o, eng, pwr, ant, sh, lv, instr, usable, landKit, electric, tankKg, dryKg, wetKg, dvAvail, dvReq, costM, transitDays, geo,
+    solarW, genW, busNeedW, instrW, demandW, powerFrac, cruiseGenW, ionFactor, commKm, commAU, rateKbps, needKbps, commFrac,
+    doseKrad, tol, scienceBase, blockers, warnings };
+}
+
+/* =====================================================================================
+ * UI helpers
+ * ===================================================================================== */
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const fmt1 = n => (Math.round(n * 10) / 10).toLocaleString('en-US');
+const pct = n => `${Math.round(n * 100)}%`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtDelay = s => s < 120 ? `${s.toFixed(2)} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`;
+const fmtDist = km => km < 1e6 ? `${fmt(km)} km` : `${(km / 1e6).toFixed(1)} million km`;
+
+const STEPS = ['Crew', 'Objective', 'Design', 'Flight', 'Report'];
+function setStep(i) {
+  $('#steps').innerHTML = STEPS.map((t, k) => `<li class="${k < i ? 'done' : k === i ? 'now' : ''}"${k === i ? ' aria-current="step"' : ''}><span>${k < i ? '✓' : k + 1}</span><b>${t}</b></li>`).join('');
+}
+function setTitle(t) { document.title = t ? `${t} · StellarIS` : 'StellarIS — Space Mission Design Game'; }
+function focusHeading() { const h = app.querySelector('h1, h2'); if (h) { h.tabIndex = -1; try { h.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+let muted = false;
+try { muted = localStorage.getItem('stellaris.muted') === '1'; } catch (e) { /* storage unavailable */ }
+let audioCtx = null;
+function beep(freq = 660, dur = 0.08, type = 'sine', vol = 0.05) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* audio unavailable */ }
+}
+
+function loadBoard() { try { const v = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function saveBoard(b) { try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(b.slice(0, 10))); } catch (e) { /* private mode */ } }
+
+/* =====================================================================================
+ * GAME STATE
+ * ===================================================================================== */
+const G = { players: [], turn: 0, seed: 0, objective: null, design: null, flight: null, results: [], playerCount: 1 };
+
+function defaultDesign(objKey) {
+  const o = OBJECTIVES[objKey];
+  return { instruments: ['wide_camera'], engine: 'hypergolic', propellantKg: o.body === 'mars' ? 2500 : 1500,
+    power: 'solar_m', antenna: 'mga', shield: 'al3', launcher: 'falcon9' };
+}
+function player() { return G.players[G.turn]; }
+function setTurnInfo() {
+  const p = player();
+  $('#turnInfo').innerHTML = p ? `<span class="pchip" style="background:${p.color}"></span> <b>${esc(p.name)}</b> · Player ${G.turn + 1} of ${G.players.length}` : '';
+}
+
+/* ---------- Setup ---------- */
+function showSetup() {
+  G.flight = null; $('#turnInfo').innerHTML = ''; setStep(0); setTitle('');
+  const names = G.players.length ? G.players.map(p => p.name) : [];
+  const n = G.playerCount;
+  app.innerHTML = `
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><i></i> Mission control · online</span>
+      <h1>Design it. Launch it.<br><em>Find out why it worked.</em></h1>
+      <p class="lead">StellarIS is a turn-based mission design game. Each player picks an objective, engineers a spacecraft within a budget, launches it and makes the calls when anomalies strike. The report explains every success and failure.</p>
+      <svg class="orbitviz" viewBox="0 0 520 220" role="img" aria-label="Hohmann transfer from Earth orbit to Mars orbit around the Sun">
+        <defs><radialGradient id="sun"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".35" stop-color="#FFD36A"/><stop offset="1" stop-color="#FFB938" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="260" cy="110" r="34" fill="url(#sun)"/><circle cx="260" cy="110" r="6" fill="#FFF6D8"/>
+        <circle cx="260" cy="110" r="62" fill="none" stroke="#333D53" stroke-dasharray="3 5"/>
+        <circle cx="260" cy="110" r="100" fill="none" stroke="#333D53" stroke-dasharray="3 5"/>
+        <path d="M322 110 A81 78.7 0 0 0 160 110" fill="none" stroke="#7B93FF" stroke-width="1.6" stroke-dasharray="2 5" opacity=".8"/>
+        <circle cx="322" cy="110" r="6" fill="#4C8DFF"/><circle cx="160" cy="110" r="5" fill="#E0663F"/>
+        <text x="332" y="128" fill="#8A93A8" font-family="ui-monospace,monospace" font-size="11">Earth</text>
+        <text x="118" y="128" fill="#8A93A8" font-family="ui-monospace,monospace" font-size="11">Mars</text>
+        <g style="offset-path:path('M322 110 A81 78.7 0 0 0 160 110')" class="dot"><circle r="9" fill="#7B93FF" opacity=".28"/><circle r="3.2" fill="#ECEFF6"/></g>
+      </svg>
+      <div class="stats" aria-label="Game content">
+        <div><b>${Object.keys(OBJECTIVES).length}</b><span>Objectives</span></div>
+        <div><b>${Object.keys(INSTRUMENTS).length + Object.keys(ENGINES).length + Object.keys(POWER_SYSTEMS).length + Object.keys(ANTENNAS).length + Object.keys(SHIELDING).length + Object.keys(LAUNCH_VEHICLES).length}</b><span>Components</span></div>
+        <div><b>${ANOMALIES.length}</b><span>Anomalies</span></div>
+        <div><b>1–4</b><span>Players</span></div>
+      </div>
+      <ol class="how muted">
+        <li>Choose an objective: Moon orbit, Moon landing, Mars orbit or Mars lander.</li>
+        <li>Design the spacecraft while watching mass, Δv, power, budget, data link and radiation.</li>
+        <li>Launch and follow the trajectory with live telemetry and radio delay.</li>
+        <li>Decide how to handle anomalies, then read the mission report and compare scores.</li>
+      </ol>
+    </div>
+    <div class="panel grid">
+      <h3>Mission control crew</h3>
+      <div class="field"><label>Players (take turns on this device)</label>
+        <div class="seg" role="group" aria-label="Number of players">${[1, 2, 3, 4].map(k => `<button data-n="${k}" aria-pressed="${k === n}">${k}</button>`).join('')}</div></div>
+      ${Array.from({ length: n }, (_, i) => `<div class="field"><label for="pn${i}"><span class="pchip" style="background:${PLAYER_COLORS[i]}"></span> Player ${i + 1} name</label>
+        <input type="text" id="pn${i}" maxlength="18" value="${esc(names[i] || `Flight Director ${i + 1}`)}"></div>`).join('')}
+      <div class="field"><label for="seed">Mission seed (same seed = same anomaly rolls for everyone)</label>
+        <input type="number" id="seed" min="1" max="999999" value="${G.seed || Math.floor(Math.random() * 900000) + 100000}"></div>
+      <button class="btn primary lg" id="start">Start mission planning →</button>
+    </div>
+  </section>
+  ${leaderboardHtml(null, true)}`;
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
+    G.players = Array.from({ length: G.playerCount }, (_, i) => ({ name: ($('#pn' + i) || {}).value || `Flight Director ${i + 1}` }));
+    G.playerCount = +b.dataset.n; beep(520); showSetup();
+  });
+  $('#start').onclick = () => {
+    G.players = Array.from({ length: n }, (_, i) => ({ name: ($('#pn' + i).value.trim() || `Flight Director ${i + 1}`).slice(0, 18), color: PLAYER_COLORS[i] }));
+    G.seed = Math.max(1, Math.floor(+$('#seed').value || 1));
+    G.turn = 0; G.results = []; beep(700);
+    showObjective();
+  };
+  bindBoardClear(); focusHeading();
+}
+
+/* ---------- Objective ---------- */
+function showObjective() {
+  setTurnInfo(); setStep(1); setTitle('Choose objective'); window.scrollTo(0, 0);
+  const budgets = Object.values(OBJECTIVES).map(x => x.budgetM).sort((x, y) => x - y);
+  const p = player();
+  app.innerHTML = `
+  <div class="banner"><span class="pchip" style="background:${p.color}"></span><b>${esc(p.name)}</b>, it is your turn. ${G.players.length > 1 ? 'Other players: look away while the Flight Director designs.' : ''}</div>
+  <h2>Choose your objective</h2>
+  <p class="muted">Δv is counted from low Earth orbit. Harder objectives return more science but need more Δv, mass and money.</p>
+  <div class="cards">${Object.entries(OBJECTIVES).map(([k, o]) => `
+    <button class="card" data-obj="${k}">
+      <span class="icon" aria-hidden="true">${o.icon}</span>
+      <b>${o.name}</b><span class="muted">${o.summary}</span>
+      <span class="kv"><span>Complexity</span><span class="pips" aria-label="Complexity ${budgets.indexOf(o.budgetM) + 1} of ${budgets.length}">${budgets.map((_, i) => `<i class="${i <= budgets.indexOf(o.budgetM) ? 'on' : ''}"></i>`).join('')}</span>
+      <span>Δv needed</span><span class="mono">${fmt1(o.dvRequiredMs / 1000)} km/s</span>
+      <span>Cost cap</span><span class="mono">$${o.budgetM}M</span>
+      <span>Cruise</span><span class="mono">${o.transitDays} days</span>
+      <span>Operations</span><span class="mono">${o.opsDays} days</span>
+      <span>Science goal</span><span class="mono">${o.minScience} pts</span></span>
+    </button>`).join('')}</div>`;
+  app.querySelectorAll('[data-obj]').forEach(b => b.onclick = () => { G.objective = b.dataset.obj; G.design = defaultDesign(G.objective); beep(600); showDesign(true); });
+  focusHeading();
+}
+
+/* ---------- Design ---------- */
+function optCards(group, data, selected, extra) {
+  return Object.entries(data).map(([k, v]) => {
+    const ex = extra ? extra(k, v) : {};
+    return `<button class="opt" data-g="${group}" data-k="${k}" aria-pressed="${k === selected}" ${ex.disabled ? 'disabled' : ''}>
+      <span class="t">${esc(v.name)}</span><span class="s">${ex.spec || ''}</span>${v.desc ? `<span class="d">${esc(v.desc)}</span>` : ''}${ex.tag ? `<span class="tag">${ex.tag}</span>` : ''}</button>`;
+  }).join('');
+}
+function showDesign(top) {
+  if (top) { window.scrollTo(0, 0); craftPrev = null; setStep(2); setTitle(`Design · ${OBJECTIVES[G.objective].name}`); }
+  const y = window.scrollY;
+  const d = G.design, o = OBJECTIVES[G.objective];
+  const mode = o.landing ? 'surface' : 'orbit';
+  app.innerHTML = `
+  <div class="row" style="margin-bottom:12px"><button class="btn small" id="backObj">← Objective</button><h2 style="margin:0">${o.icon} ${o.name} · spacecraft design</h2></div>
+  <div class="design">
+    <div class="parts">
+      <section class="panel"><h3><span class="n">1</span>Science instruments</h3><div class="opts">${Object.entries(INSTRUMENTS).map(([k, v]) => {
+        const ok = v.modes.includes(mode);
+        return `<button class="opt" data-g="instr" data-k="${k}" aria-pressed="${d.instruments.includes(k)}" ${ok ? '' : 'disabled'}>
+          <span class="t">${esc(v.name)}</span><span class="s">${v.massKg} kg · ${v.powerW} W · ${v.dataKbps} kbps · $${v.costM}M · ${v.science} sci</span>
+          <span class="d">${esc(v.desc)}</span>${ok ? '' : `<span class="tag">${v.modes[0] === 'orbit' ? 'Orbiters only' : 'Landers only'}</span>`}</button>`; }).join('')}</div></section>
+      <section class="panel"><h3><span class="n">2</span>Propulsion</h3><div class="opts">${optCards('engine', ENGINES, d.engine, (k, v) => ({
+        spec: `Isp ${v.ispS} s · ${v.dryMassKg} kg · $${v.costM}M${v.powerW ? ` · ${v.powerW} W` : ''}`,
+        disabled: o.landing && !v.allowLanding, tag: o.landing && !v.allowLanding ? 'Cannot land' : '' }))}</div>
+        <div class="slider" style="margin-top:12px"><label for="prop" class="row"><span>Propellant</span><span class="spacer"></span><b class="mono" id="propOut">${fmt(d.propellantKg)} kg</b></label>
+          <input type="range" id="prop" min="${PROPELLANT_SLIDER.minKg}" max="${PROPELLANT_SLIDER.maxKg}" step="${PROPELLANT_SLIDER.stepKg}" value="${d.propellantKg}" aria-label="Propellant mass in kilograms">
+          <span class="formula">Tanks add ${Math.round(SPACECRAFT_BUS.tankMassFraction * 100)}% of the propellant mass to the dry mass.</span></div></section>
+      <section class="panel"><h3><span class="n">3</span>Power system</h3><div class="opts">${optCards('power', POWER_SYSTEMS, d.power, (k, v) => ({
+        spec: `${v.solarAreaM2 ? `${fmt(solarPowerW(v.solarAreaM2, 1))} W @1 AU` : ''}${v.solarAreaM2 && v.rtgW ? ' + ' : ''}${v.rtgW ? `${v.rtgW} W RTG` : ''} · ${v.massKg} kg · $${v.costM}M` }))}</div></section>
+      <section class="panel"><h3><span class="n">4</span>Communications</h3><div class="opts">${optCards('antenna', ANTENNAS, d.antenna, (k, v) => ({
+        spec: `${v.kbpsAt1AU} kbps @1 AU · ${v.powerW} W · ${v.massKg} kg · $${v.costM}M` }))}</div></section>
+      <section class="panel"><h3><span class="n">5</span>Radiation shielding</h3><div class="opts">${optCards('shield', SHIELDING, d.shield, (k, v) => ({
+        spec: `${v.massKg} kg · $${v.costM}M · ×${v.attenuation} dose` }))}</div></section>
+      <section class="panel"><h3><span class="n">6</span>Launch vehicle</h3><div class="opts">${optCards('launcher', LAUNCH_VEHICLES, d.launcher, (k, v) => ({
+        spec: `${fmt(v.leoKg)} kg to LEO · $${v.costM}M · ${(v.reliability * 100).toFixed(1)}%` }))}</div>
+        ${o.landing ? `<p class="formula" style="margin-top:10px">Included for landing: ${esc(LANDING_SYSTEMS[o.body].name)} (${LANDING_SYSTEMS[o.body].massKg} kg, $${LANDING_SYSTEMS[o.body].costM}M).</p>` : ''}</section>
+    </div>
+    <aside class="panel meters" id="meters"></aside>
+  </div>`;
+  renderMeters();
+  window.scrollTo(0, y);
+  $('#backObj').onclick = () => { beep(500); showObjective(); };
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const g = b.dataset.g, k = b.dataset.k;
+    if (g === 'instr') d.instruments = d.instruments.includes(k) ? d.instruments.filter(x => x !== k) : [...d.instruments, k];
+    else if (g === 'engine') d.engine = k; else if (g === 'power') d.power = k; else if (g === 'antenna') d.antenna = k;
+    else if (g === 'shield') d.shield = k; else if (g === 'launcher') d.launcher = k;
+    beep(560, 0.05); showDesign(false);
+    const again = app.querySelector(`.opt[data-g="${g}"][data-k="${k}"]`); if (again) again.focus({ preventScroll: true });
+  });
+  if (top) focusHeading();
+  $('#prop').oninput = e => { d.propellantKg = +e.target.value; $('#propOut').textContent = `${fmt(d.propellantKg)} kg`; renderMeters(); };
+}
+function meter(label, value, ratio, cls, markerAt, formula) {
+  const w = Math.max(0, Math.min(100, ratio * 100));
+  return `<div class="meter ${cls}"><div class="h"><span>${label}</span><b>${value}</b></div>
+    <div class="bar"><i style="width:${w}%"></i>${markerAt != null ? `<u style="left:${Math.min(99, markerAt * 100)}%"></u>` : ''}</div>${formula ? `<span class="formula">${formula}</span>` : ''}</div>`;
+}
+function renderMeters() {
+  const a = analyze(G.design, G.objective);
+  const massCls = a.wetKg > a.lv.leoKg ? 'bad' : a.wetKg > a.lv.leoKg * 0.9 ? 'warn' : 'good';
+  const dvCls = a.dvAvail < a.dvReq ? 'bad' : a.dvAvail < a.dvReq * 1.05 ? 'warn' : 'good';
+  const pCls = a.genW < a.busNeedW ? 'bad' : a.genW < a.demandW * 1.2 ? (a.genW < a.demandW ? 'bad' : 'warn') : 'good';
+  const bCls = a.costM > a.o.budgetM ? 'bad' : a.costM > a.o.budgetM * 0.9 ? 'warn' : 'good';
+  const cCls = a.commFrac < 0.6 ? 'bad' : a.commFrac < 1 ? 'warn' : 'good';
+  const rCls = a.doseKrad > a.tol ? 'bad' : a.doseKrad > a.tol * 0.8 ? 'warn' : 'good';
+  const go = !a.blockers.length;
+  $('#meters').innerHTML = `
+    <canvas id="craftCv" class="craft" role="img" aria-label="Live diagram of the spacecraft being designed"></canvas>
+    <h3>Live engineering meters</h3>
+    ${meter('Launch mass', `${fmt(a.wetKg)} / ${fmt(a.lv.leoKg)} kg`, a.wetKg / a.lv.leoKg, massCls, null)}
+    <div class="massline">dry ${fmt(a.dryKg)} kg · propellant ${fmt(G.design.propellantKg)} kg</div>
+    ${meter('Δv', `${fmt(a.dvAvail)} / ${fmt(a.dvReq)} m/s`, a.dvAvail / (a.dvReq * 1.5), dvCls, 1 / 1.5,
+      `Δv = Isp·g0·ln(m_wet/m_dry) = ${a.eng.ispS} × ${CONSTANTS.G0} × ln(${fmt(a.wetKg)}/${fmt(a.dryKg)})`)}
+    ${meter(`Power at ${a.o.body === 'moon' ? 'Moon' : 'Mars'}`, `${fmt(a.genW)} / ${fmt(a.demandW)} W`, a.genW / (a.demandW * 1.5), pCls, 1 / 1.5,
+      `Solar = A·${CONSTANTS.SOLAR_CONSTANT_W_M2}·η/r² = ${a.pwr.solarAreaM2} m² at ${a.o.sunDistanceAU} AU${a.o.surfaceDustFactor < 1 ? ` × ${a.o.surfaceDustFactor} dust` : ''} → ${fmt(a.solarW)} W${a.pwr.rtgW ? ` + ${a.pwr.rtgW} W RTG` : ''}`)}
+    ${a.electric ? meter('Ion thruster power (cruise)', `${pct(a.ionFactor)}`, a.ionFactor, a.ionFactor < 0.4 ? 'bad' : a.ionFactor < 1 ? 'warn' : 'good', null, `${fmt(a.cruiseGenW)} W available at ~${fmt1((1 + a.o.sunDistanceAU) / 2)} AU, needs ${a.eng.powerW} W + bus`) : ''}
+    ${meter('Budget', `$${fmt(a.costM)}M / $${a.o.budgetM}M`, a.costM / a.o.budgetM, bCls, null)}
+    ${meter('Data link', `${fmt1(a.rateKbps)} / ${fmt(a.needKbps)} kbps`, a.needKbps ? Math.min(1, a.rateKbps / a.needKbps) : 1, cCls, null,
+      `rate ∝ 1/d² at mean ${a.commAU < 0.01 ? fmtDist(a.commKm) : fmt1(a.commAU) + ' AU'} · radio delay ${fmtDelay(lightDelaySeconds(a.commKm))}`)}
+    ${meter('Radiation dose', `${fmt1(a.doseKrad)} / ${a.tol} krad`, a.doseKrad / (a.tol * 1.5), rCls, 1 / 1.5)}
+    ${meter('Expected science', `${fmt(a.scienceBase * a.commFrac * a.powerFrac)} / goal ${a.o.minScience}`, a.scienceBase * a.commFrac * a.powerFrac / (a.o.minScience * 1.5), a.scienceBase * a.commFrac * a.powerFrac >= a.o.minScience ? 'good' : 'warn', 1 / 1.5)}
+    <h3 style="margin-top:6px">Go / No-Go review</h3>
+    <ul class="checks">${a.blockers.map(t => `<li class="no">${esc(t)}</li>`).join('')}${a.warnings.map(t => `<li class="wn">${esc(t)}</li>`).join('')}${!a.blockers.length && !a.warnings.length ? '<li class="ok">All systems within limits.</li>' : ''}</ul>
+    <button class="btn lg launch ${go ? 'primary' : ''}" id="launch" ${go ? '' : 'disabled'}>${go ? (a.warnings.length ? 'GO with risks: launch' : 'GO: launch') : 'NO-GO'}</button>
+    ${go && a.warnings.length ? '<span class="formula">You may launch with warnings. The report will show what they cost you.</span>' : ''}`;
+  const lb = $('#launch'); if (lb && go) lb.onclick = () => startFlight();
+  drawCraftDiagram();
+}
+
+/* ---------- Flight ---------- */
+function eligible(an, a) {
+  const w = an.when || {}, o = a.o;
+  if (w.body && w.body !== o.body) return false;
+  if (w.landing != null && w.landing !== o.landing) return false;
+  if (w.engineType && w.engineType !== a.eng.type) return false;
+  if (w.cryogenic && !a.eng.cryogenic) return false;
+  if (w.solar && !a.pwr.solarAreaM2) return false;
+  if (an.phase === 'landing' && !o.landing) return false;
+  if (an.phase === 'arrival' && o.landing) return false;
+  return true;
+}
+function startFlight() {
+  const a = analyze(G.design, G.objective);
+  const rng = mulberry32(G.seed);
+  const T = a.transitDays, ops = a.o.opsDays;
+  // choose anomalies: one arrival/landing event (if any), at least one ops event, the rest cruise
+  const pool = ANOMALIES.filter(an => eligible(an, a));
+  const shuffled = pool.map(x => ({ x, r: rng() })).sort((p, q) => p.r - q.r).map(p => p.x);
+  const picks = [];
+  const take = ph => { const f = shuffled.find(x => x.phase === ph && !picks.includes(x)); if (f) picks.push(f); };
+  take(a.o.landing ? 'landing' : 'arrival'); take('ops'); take('cruise');
+  for (const x of shuffled) if (picks.length < a.o.anomalyCount && !picks.includes(x)) picks.push(x);
+  const dayFor = an => an.phase === 'cruise' ? T * (0.15 + 0.7 * rng()) : an.phase === 'ops' ? T + ops * (0.15 + 0.6 * rng()) : T * 0.985;
+  const milestones = [{ day: 0, type: 'launch' }];
+  if (a.electric) milestones.push({ day: T * 0.05, type: 'ionCheck' });
+  picks.forEach(an => milestones.push({ day: dayFor(an), type: 'anomaly', an }));
+  milestones.push({ day: T, type: 'arrival' }, { day: T + ops, type: 'end' });
+  milestones.sort((p, q) => p.day - q.day);
+  G.flight = { a, rng, day: 0, T, ops, total: T + ops, prop: G.design.propellantKg, sciMult: 1, powerMult: 1, dvExtra: 0, extraCost: 0,
+    dose: 0, science: 0, lost: null, phase: 'Launch', ended: false, paused: false, speed: 1, milestones, log: [], arrived: false,
+    ionOps: 1, opsPowerFrac: 1, decisions: [], launchOk: null, dvAtArrival: null, landingOk: null, flybyScience: 0, lastT: 0 };
+  beep(180, 0.6, 'sawtooth', 0.04);
+  renderFlight();
+  cineStart(G.flight, 'launch', performance.now());
+  requestAnimationFrame(loop);
+}
+function logF(text, cls = '') { const f = G.flight; f.log.push({ day: f.day, text, cls }); }
+function renderFlight() {
+  setTurnInfo(); setStep(3); setTitle(`Flight · ${G.flight.a.o.name}`);
+  const f = G.flight, o = f.a.o;
+  app.innerHTML = `
+  <div class="flight">
+    <div>
+      <div class="viewport"><canvas id="cv"></canvas><span class="vlabel">${o.body === 'moon' ? 'Earth–Moon system · Earth-centred' : 'Inner solar system · Sun-centred'}${f.a.electric ? ' · low-thrust spiral (simplified)' : ' · transfer orbit'}</span><span class="phase" id="phase">${f.phase}</span><button class="btn small skip" id="skipCine" hidden>Skip ▸</button></div>
+      <div class="controls">
+        <button class="btn small" id="pause">${f.paused ? 'Resume' : 'Pause'}</button>
+        <div class="seg" role="group" aria-label="Simulation speed">${[1, 2, 4].map(s => `<button class="small" data-speed="${s}" aria-pressed="${f.speed === s}">${s}×</button>`).join('')}</div>
+        <span class="spacer"></span><span class="muted mono" style="font-size:.8rem">seed ${G.seed}</span>
+      </div>
+    </div>
+    <aside class="panel tele">
+      <h3>Telemetry · ${o.icon} ${o.name}</h3>
+      <div class="t big"><span>Mission day</span><b id="tDay">0</b></div>
+      <div class="t"><span>Distance from Earth</span><b id="tDist">—</b></div>
+      <div class="t"><span>One-way radio delay</span><b id="tDelay">—</b></div>
+      <div class="t"><span>Propellant</span><b id="tProp">—</b></div>
+      <div class="t"><span>Power (gen / demand)</span><b id="tPow">—</b></div>
+      <div class="t"><span>Radiation dose</span><b id="tDose">—</b></div>
+      <div class="t"><span>Spent / cap</span><b id="tCost">—</b></div>
+      <div class="t big"><span>Science returned</span><b id="tSci">0</b></div>
+      <h3 style="margin-top:6px">Mission log</h3>
+      <div class="log" id="log" role="log" aria-live="polite"></div>
+      <button class="btn primary" id="toReport" hidden>Mission report →</button>
+    </aside>
+  </div>`;
+  $('#pause').onclick = () => { if (f.ended) return; f.paused = !f.paused; $('#pause').textContent = f.paused ? 'Resume' : 'Pause'; beep(500); };
+  app.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { f.speed = +b.dataset.speed; app.querySelectorAll('[data-speed]').forEach(x => x.setAttribute('aria-pressed', x === b)); beep(620, 0.04); });
+  $('#toReport').onclick = () => showReport();
+  $('#skipCine').onclick = () => { if (f.cine) f.cine.skip = true; };
+  setupCanvas();
+  updateTelemetry();
+}
+function currentPowerW(f, d) {
+  const a = f.a;
+  const au = d >= f.T ? a.o.sunDistanceAU : a.geo.sunDistanceAU(d, a.o.landing);
+  const factor = (d >= f.T ? a.o.surfaceDustFactor : 1) * f.powerMult;
+  const gen = solarPowerW(a.pwr.solarAreaM2, au, factor) + a.pwr.rtgW;
+  const demand = SPACECRAFT_BUS.powerW + a.ant.powerW + (d >= f.T ? a.o.heaterW + a.instrW : 0) + (a.electric && d < f.T ? a.eng.powerW : 0);
+  return { gen, demand };
+}
+function opsRates(f) {
+  const a = f.a;
+  const { gen } = currentPowerW(f, f.T + 0.01);
+  const busNeed = a.busNeedW;
+  f.opsPowerFrac = gen >= a.demandW ? 1 : gen < busNeed ? 0 : (gen - busNeed) / Math.max(1, a.instrW);
+  const radFactor = f.dose > a.tol ? 0.6 : 1;
+  return a.scienceBase / f.ops * f.opsPowerFrac * a.commFrac * radFactor * f.sciMult * f.ionOps;
+}
+function integrate(f, d0, d1) {
+  if (d1 <= d0 || f.lost) return;
+  const a = f.a, att = a.sh.attenuation;
+  const cruise = Math.max(0, Math.min(d1, f.T) - d0);
+  const ops = Math.max(0, d1 - Math.max(d0, f.T));
+  f.dose += (cruise * a.o.cruiseDoseKradPerDay + ops * a.o.opsDoseKradPerDay) * att;
+  if (f.arrived && ops > 0) f.science += opsRates(f) * ops;
+  if (f.dose > a.tol * 2.5) loseMission(`Radiation dose reached ${fmt1(f.dose)} krad, far beyond the ${a.tol} krad the electronics tolerate. The flight computer failed.`);
+}
+function dvNow(f) { return rocketDeltaV(f.a.eng.ispS, f.a.dryKg + f.prop, f.a.dryKg); }
+function loseMission(reason) {
+  const f = G.flight; if (f.lost) return;
+  f.lost = reason; f.ended = true; f.phase = 'Mission lost';
+  logF(reason, 'bad'); beep(140, 0.7, 'square', 0.05);
+  finishFlight();
+}
+function finishFlight() {
+  const f = G.flight; f.ended = true;
+  const btn = $('#toReport'); if (btn) btn.hidden = false;
+  updateTelemetry();
+  const go = () => { if (G.flight !== f) return; if (f.cine && !f.cine.done) return void setTimeout(go, 300); if ($('#toReport') && $('#modal').hidden) showReport(); };
+  setTimeout(go, 2200);
+}
+function handle(m) {
+  const f = G.flight, a = f.a, o = a.o;
+  if (m.type === 'launch') {
+    f.phase = 'Launch';
+    if (a.wetKg > a.lv.leoKg) { f.launchOk = false; return loseMission(`The ${a.lv.name} could not lift ${fmt(a.wetKg)} kg; its capacity to LEO is ${fmt(a.lv.leoKg)} kg. The stack never reached orbit.`); }
+    const roll = f.rng();
+    if (roll > a.lv.reliability) { f.launchOk = false; return loseMission(`Launch vehicle failure during ascent (${a.lv.name} reliability ${(a.lv.reliability * 100).toFixed(1)}%).`); }
+    f.launchOk = true;
+    const belt = o.beltDoseKrad * (a.electric ? CONSTANTS.ELECTRIC_BELT_DOSE_MULTIPLIER : 1) * a.sh.attenuation;
+    f.dose += belt;
+    logF(`Liftoff on ${a.lv.name}. Parking orbit reached.`, 'good');
+    logF(a.electric ? `Ion thruster started: slow spiral out through the Van Allen belts (+${fmt1(belt)} krad).` : `Departure burn complete. Crossing the Van Allen belts (+${fmt1(belt)} krad).`);
+    f.phase = 'Cruise'; beep(320, 0.3, 'triangle');
+  } else if (m.type === 'ionCheck') {
+    if (a.ionFactor < 0.4) return loseMission(`Electric propulsion starved of power: ${fmt(a.cruiseGenW)} W available but the thruster needs ${a.eng.powerW} W. The spacecraft never escaped Earth's gravity well.`);
+    if (a.ionFactor < 1) { f.ionOps = a.ionFactor; logF(`Thruster running at ${pct(a.ionFactor)} power: arrival is late and operations will be shorter.`, 'warn'); }
+  } else if (m.type === 'anomaly') {
+    f.paused = true; showAnomaly(m.an);
+  } else if (m.type === 'arrival') {
+    const need = a.dvReq + f.dvExtra, have = dvNow(f);
+    f.dvAtArrival = { need, have };
+    if (have < need) {
+      if (o.landing) return loseMission(`Δv ran out: ${fmt(have)} m/s available but ${fmt(need)} m/s needed. The lander could not slow down and crashed.`);
+      f.flybyScience = Math.round(a.scienceBase * 0.1 * a.commFrac);
+      f.science = f.flybyScience;
+      return loseMission(`Δv ran out: ${fmt(have)} m/s available but ${fmt(need)} m/s needed for orbit insertion. The spacecraft flew past ${o.body === 'moon' ? 'the Moon' : 'Mars'}, returning only flyby images.`);
+    }
+    if (o.landing) {
+      f.phase = 'Landing';
+      const roll = f.rng();                       // always consumed, so every player on a seed sees the same dice
+      f.pendingLanding = { roll, have, need };
+      f.paused = true; showLandingChoice(); return;
+    }
+    logF(`Orbit insertion burn complete with ${fmt(have - need)} m/s of Δv to spare.`, 'good');
+    beginOps(f);
+  } else if (m.type === 'end') {
+    f.phase = 'Complete';
+    logF(`Primary mission complete. ${fmt(f.science)} science points returned.`, 'good');
+    beep(990, 0.2); finishFlight();
+  }
+}
+function beginOps(f) {
+  const a = f.a, o = a.o;
+  f.arrived = true; f.phase = 'Operations';
+  const { gen } = currentPowerW(f, f.T + 0.01);
+  if (gen < a.busNeedW) return loseMission(`Power-negative at the target: ${fmt(gen)} W generated, ${fmt(a.busNeedW)} W needed just for the bus, radio${o.heaterW ? ' and heaters' : ''}. The battery drained and the spacecraft went silent.`);
+  opsRates(f);
+  if (f.opsPowerFrac < 1) logF(`Power deficit: instruments limited to ${pct(f.opsPowerFrac)} duty cycle.`, 'warn');
+  if (a.commFrac < 1) logF(`Downlink limited to ${fmt1(a.rateKbps)} kbps: ${pct(1 - a.commFrac)} of the data cannot be sent.`, 'warn');
+  beep(880, 0.15);
+}
+
+/* ---------- Landing: autopilot or manual ---------- */
+const KEYS = { up: false, left: false, right: false };
+const keyOf = c => (c === 'Space' || c === 'ArrowUp' || c === 'KeyW') ? 'up' : (c === 'ArrowLeft' || c === 'KeyA') ? 'left' : (c === 'ArrowRight' || c === 'KeyD') ? 'right' : null;
+const bodyG = o => o.body === 'mars' ? 3.71 : 1.62;
+function landingFuelMs(f) {
+  const pl = f.pendingLanding;
+  return Math.min(450, Math.round(bodyG(f.a.o) * 50 + 80 + 0.6 * Math.max(0, pl.have - pl.need)));
+}
+function showLandingChoice() {
+  const f = G.flight, a = f.a, o = a.o, m = $('#modal'), body = o.body === 'moon' ? 'Moon' : 'Mars';
+  beep(880, 0.15, 'square', 0.04);
+  m.innerHTML = `<div class="dialog">
+    <div class="alarm"><i></i> FINAL APPROACH · DAY ${fmt(f.day)} · SIMULATION PAUSED</div>
+    <h2 id="anomTitle">Who flies the landing?</h2>
+    <p>The lander is lined up above the ${body}. Let the autopilot do it, or take the controls yourself for the powered descent.</p>
+    <button class="choice" data-i="0"><span class="t">1. Autopilot landing</span><span class="chips"><span class="chip">${pct(o.landingReliability)} landing-system reliability</span><span class="chip free">no effort</span></span></button>
+    <button class="choice" data-i="1"><span class="t">2. Fly it yourself</span><span class="chips"><span class="chip free">your skill decides the outcome</span><span class="chip">landing fuel ${fmt(landingFuelMs(f))} m/s</span><span class="chip">touch down under 3 m/s</span></span></button>
+    <p class="lesson">Real landers fly this part on their own: the radio delay (${fmtDelay(lightDelaySeconds(a.geo.distanceKm(f.day, true)))} one way) is far too long to steer from Earth. Here you act as the onboard guidance computer. Spare Δv from your design becomes extra landing fuel.</p></div>`;
+  m.hidden = false;
+  const first = m.querySelector('.choice'); if (first) first.focus();
+  m.querySelectorAll('.choice').forEach(b => b.onclick = () => chooseLanding(+b.dataset.i === 0 ? 'auto' : 'manual'));
+}
+function chooseLanding(mode) {
+  const f = G.flight, o = f.a.o, pl = f.pendingLanding; if (!pl) return;
+  $('#modal').hidden = true; f.paused = false; beep(600, 0.06);
+  const fuel = landingFuelMs(f); f.pendingLanding = null;
+  if (mode === 'auto') {
+    const ok = pl.roll <= o.landingReliability; f.landingOk = ok;
+    if (!ok) loseMission(`Landing failed during the final descent (landing system reliability ${pct(o.landingReliability)}). A real risk even for good designs.`);
+    else { logF(`Autopilot touchdown! ${o.body === 'moon' ? 'Lunar' : 'Martian'} surface operations begin.`, 'good'); beginOps(f); }
+    cineStart(f, 'landing', performance.now());
+    return;
+  }
+  logF('Manual landing: pilot has the controls.', 'warn');
+  f.landingOk = null;
+  cineStart(f, 'landing', performance.now());
+  const c = f.cine, g = bodyG(o), r = mulberry32((G.seed * 17 + 3) >>> 0), x0 = (r() < 0.5 ? -1 : 1) * (110 + r() * 90);
+  c.manual = { g, aMax: g * 2.4, alt: 500, x: x0, vy: -20, vx: -x0 / 45, fuel, fuel0: fuel, thr: 0, side: 0, resolved: false, endAt: null, vyHit: 0, vxHit: 0, hint: 0 };
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const vp = $('.viewport');
+  if (vp) {
+    const pc = document.createElement('div'); pc.className = 'padctl'; pc.id = 'padCtl';
+    pc.innerHTML = '<button data-k="left" aria-label="Steer left">◀</button><button data-k="up" class="thrust" aria-label="Thrust">THRUST</button><button data-k="right" aria-label="Steer right">▶</button>';
+    pc.querySelectorAll('button').forEach(b => {
+      const k = b.dataset.k, on = e => { e.preventDefault(); KEYS[k] = true; b.classList.add('on'); }, off = () => { KEYS[k] = false; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, off));
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    });
+    vp.appendChild(pc);
+  }
+}
+function resolveManualLanding(f, c) {
+  const M = c.manual, o = f.a.o, vy = -M.vy, vx = Math.abs(M.vx);
+  M.resolved = true; M.vyHit = vy; M.vxHit = vx;
+  const pc = $('#padCtl'); if (pc) pc.remove(); KEYS.up = KEYS.left = KEYS.right = false;
+  let why = null;
+  if (vy > 3) why = `You touched down at ${fmt1(vy)} m/s. The legs are rated for 3 m/s.`;
+  else if (vx > 1.5) why = `Sideways speed of ${fmt1(vx)} m/s at touchdown tipped the lander over.`;
+  else if (Math.abs(M.x) > 58) why = `You landed ${fmt(Math.abs(M.x))} m from the pad, on a slope, and the lander tipped over.`;
+  c.crashWhy = why ? (vy > 3 ? 'Too fast' : vx > 1.5 ? 'Too much sideways speed' : 'Off the landing zone') : '';
+  M.endAt = c.t + (reduced() ? 1.5 : 3.6);
+  if (!why) {
+    c.ok = true; f.landingOk = true;
+    logF(`Manual touchdown at ${fmt1(vy)} m/s with ${fmt(M.fuel)} m/s of fuel left. ${o.body === 'moon' ? 'Lunar' : 'Martian'} surface operations begin.`, 'good');
+    beginOps(f); c.silent = !!f.lost;
+  } else {
+    c.ok = false; f.landingOk = false; loseMission(why);
+  }
+}
+let lastFrame = 0;
+function loop(ts) {
+  const f = G.flight; if (!f) return;
+  const dt = lastFrame ? Math.min(0.1, (ts - lastFrame) / 1000) : 0; lastFrame = ts;
+  if (f.cine) runCine(f, ts);
+  else if (!f.paused && !f.ended) {
+    const daysPerSec = f.total / 30;
+    const target = Math.min(f.total, f.day + dt * daysPerSec * f.speed);
+    while (f.milestones.length && f.milestones[0].day <= target && !f.paused && !f.ended) {
+      const m = f.milestones.shift();
+      integrate(f, f.day, m.day); if (f.ended) break;
+      f.day = m.day; handle(m);
+      if (m.type === 'arrival' && f.a.o.landing && (f.landingOk !== null || f.lost)) { cineStart(f, 'landing', ts); break; }
+    }
+    if (!f.paused && !f.ended && !f.cine) { integrate(f, f.day, target); f.day = target; }
+    updateTelemetry();
+  }
+  drawCanvas(ts, dt);
+  if (G.flight === f && document.body.contains($('#cv'))) requestAnimationFrame(loop); else lastFrame = 0;
+}
+function updateTelemetry() {
+  const f = G.flight; if (!f || !$('#tDay')) return;
+  const a = f.a, landed = a.o.landing;
+  const dist = f.launchOk === false ? 0 : a.geo.distanceKm(f.day, landed);
+  const p = currentPowerW(f, f.day);
+  $('#tDay').textContent = f.day < 10 ? f.day.toFixed(1) : fmt(f.day);
+  $('#tDist').textContent = fmtDist(dist);
+  $('#tDelay').textContent = fmtDelay(lightDelaySeconds(dist));
+  $('#tProp').textContent = `${fmt(f.prop)} kg · ${fmt(dvNow(f))} m/s`;
+  $('#tPow').textContent = `${fmt(p.gen)} / ${fmt(p.demand)} W`;
+  $('#tPow').style.color = p.gen < p.demand ? 'var(--warn)' : '';
+  $('#tDose').textContent = `${fmt1(f.dose)} / ${a.tol} krad`;
+  $('#tDose').style.color = f.dose > a.tol ? 'var(--bad)' : '';
+  const spent = a.costM + f.extraCost;
+  $('#tCost').textContent = `$${fmt(spent)}M / $${a.o.budgetM}M`;
+  $('#tCost').style.color = spent > a.o.budgetM ? 'var(--bad)' : '';
+  $('#tSci').textContent = fmt(f.science);
+  $('#phase').textContent = f.phase;
+  const log = $('#log');
+  if (log && log.childElementCount !== f.log.length) {
+    log.innerHTML = f.log.map(e => `<div><span class="d">day ${e.day < 10 ? e.day.toFixed(1) : fmt(e.day)}</span><span class="${e.cls}">${esc(e.text)}</span></div>`).join('');
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+/* ---------- Canvas ---------- */
+let cv, ctx, stars = [];
+function setupCanvas() {
+  cv = $('#cv'); ctx = cv.getContext('2d');
+  const r = mulberry32(42); stars = Array.from({ length: 160 }, () => ({ x: r(), y: r(), s: r() * 1.3 + 0.2, a: r() * 0.6 + 0.2 }));
+  const resize = () => { const b = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, b.width * dpr); cv.height = Math.max(1, b.height * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  resize();
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cv); else window.addEventListener('resize', resize);
+}
+function drawCanvas(ts = 0, dt = 0) {
+  const f = G.flight; if (!f || !ctx) return;
+  const a = f.a, geo = a.geo, o = a.o, landed = o.landing;
+  const W = cv.clientWidth, H = cv.clientHeight, cx = W / 2, cy = H / 2;
+  if (f.cine) { ctx.clearRect(0, 0, W, H); if (f.cine.kind === 'launch') drawLaunch(f, f.cine, W, H, dt); else drawLanding(f, f.cine, W, H, dt, ts); return; }
+  const sc = Math.min(W, H) * 0.47 / geo.extent;
+  const P = p => [cx + p.x * sc, cy - p.y * sc];
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#05070C'; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) { ctx.globalAlpha = s.a; ctx.fillStyle = '#DDE4FF'; ctx.fillRect(s.x * W, s.y * H, s.s, s.s); }
+  ctx.globalAlpha = 1;
+  const circle = (x, y, r, fill) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+  const orbit = r => { ctx.beginPath(); ctx.arc(cx, cy, r * sc, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(36,44,61,.9)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); };
+  if (geo.unit === 'AU') {
+    orbit(1); orbit(CONSTANTS.MARS_ORBIT_AU);
+    const pulse = reduced() ? 0 : Math.sin(ts / 700) * 2;
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 40 + pulse); g.addColorStop(0, '#fff6c8'); g.addColorStop(0.25, '#ffd36a'); g.addColorStop(0.6, 'rgba(255,170,60,.25)'); g.addColorStop(1, 'rgba(255,170,60,0)');
+    circle(cx, cy, 40 + pulse, g); circle(cx, cy, 8, '#fff6d8');
+  } else {
+    orbit(CONSTANTS.EARTH_MOON_KM);
+  }
+  // planned path
+  ctx.beginPath();
+  for (let k = 0; k <= 160; k++) { const [x, y] = P(geo.craft(f.T * k / 160, landed)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = 'rgba(123,147,255,.28)'; ctx.setLineDash([2, 6]); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+  // flown trail
+  const flown = f.launchOk === false ? 0 : Math.min(f.day, f.T);
+  if (flown > 0) {
+    ctx.beginPath();
+    const n = Math.max(2, Math.ceil(160 * flown / f.T));
+    for (let k = 0; k <= n; k++) { const [x, y] = P(geo.craft(flown * k / n, landed)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = '#7B93FF'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // bodies
+  const e = geo.earth(f.day), t = geo.target(f.day);
+  const [ex, ey] = P(e), [tx, ty] = P(t);
+  const light = (bx, by) => { if (geo.unit !== 'AU') return [-0.92, -0.38]; const dx = cx - bx, dy = cy - by, n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n]; };
+  if (geo.unit === 'AU') { drawBody(ex, ey, 7.5, 'earth', ...light(ex, ey)); drawBody(tx, ty, 6.5, o.body === 'mars' ? 'mars' : 'moon', ...light(tx, ty)); }
+  else { drawBody(ex, ey, 15, 'earth', ...light(ex, ey)); drawBody(tx, ty, 7.5, 'moon', ...light(tx, ty)); }
+  ctx.font = '11px ui-monospace, monospace'; ctx.fillStyle = '#8A93A8';
+  ctx.fillText('Earth', ex + 10, ey - 8); ctx.fillText(o.body === 'moon' ? 'Moon' : 'Mars', tx + 9, ty - 8);
+  if (geo.unit === 'AU') ctx.fillText('Sun', cx + 10, cy + 18);
+  // craft + radio link
+  if (f.launchOk !== false) {
+    const c = geo.craft(f.day, landed); const [sx, sy] = P(c);
+    ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(sx, sy); ctx.strokeStyle = 'rgba(255,185,56,.35)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 16); glow.addColorStop(0, f.lost ? 'rgba(255,84,104,.55)' : 'rgba(123,147,255,.45)'); glow.addColorStop(1, 'rgba(123,147,255,0)');
+    circle(sx, sy, 16, glow);
+    let ang;
+    const onSurface = landed && f.day > f.T;
+    if (onSurface) ang = Math.atan2(sy - ty, sx - tx);
+    else { const eps = f.day > f.T ? 0.004 : Math.max(0.01, f.T * 0.002); const [x1, y1] = P(geo.craft(Math.max(0, f.day - eps), landed)), [x2, y2] = P(geo.craft(f.day + eps, landed)); ang = Math.atan2(y2 - y1, x2 - x1); }
+    const burn = !f.lost && f.launchOk && !f.paused && (a.electric ? f.day < f.T : (f.day <= f.T * 0.03 || (f.day >= f.T * 0.965 && f.day <= f.T)));
+    drawCraftIcon(sx, sy, ang, burn, a.electric, ts, !!f.lost);
+    const dist = geo.distanceKm(f.day, landed);
+    ctx.fillStyle = '#FFB938'; ctx.fillText(`radio delay ${fmtDelay(lightDelaySeconds(dist))}`, Math.min(W - 150, sx + 12), Math.min(H - 10, sy + 18));
+  }
+  // timeline bar
+  const bx = 14, bw = W - 28, by = H - 14;
+  ctx.fillStyle = 'rgba(36,44,61,.9)'; ctx.fillRect(bx, by, bw, 4);
+  ctx.fillStyle = '#7B93FF'; ctx.fillRect(bx, by, bw * Math.min(1, f.day / f.total), 4);
+  ctx.fillStyle = '#ECEFF6'; ctx.fillRect(bx + bw * f.T / f.total - 1, by - 4, 2, 12);
+}
+
+/* =====================================================================================
+ * VISUALS — rendering only. Nothing here changes game rules, numbers or random rolls
+ * (cinematics use Math.random / their own seeded RNG, never the mission RNG).
+ * ===================================================================================== */
+const RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+const reduced = () => !!RM.matches;
+const TAU = Math.PI * 2;
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+function mixHex(a, b, t) { const A = hexRgb(a), B = hexRgb(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; }
+const abbr = name => { const w = name.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean); return (w.length === 1 ? w[0].slice(0, 3) : w.map(x => x[0]).join('').slice(0, 3)).toUpperCase(); };
+
+/* ---------- Particles (shared by launch and landing scenes) ---------- */
+function stepParticles(arr, dt) {
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const p = arr[i]; p.life -= dt;
+    if (p.life <= 0) { arr[i] = arr[arr.length - 1]; arr.pop(); continue; }
+    p.vx *= p.drag; p.vy *= p.drag; p.vy += (p.g || 0) * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.r += (p.grow || 0) * dt;
+  }
+}
+function drawParticles(arr, tx, ty) {
+  for (const p of arr) {
+    const k = p.life / p.max, x = tx(p.x), y = ty(p.y);
+    if (p.kind === 'fire') {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = k > 0.72 ? `rgba(255,246,214,${k})` : k > 0.42 ? `rgba(255,185,56,${k * 0.9})` : `rgba(255,107,58,${k * 0.8})`;
+    } else if (p.kind === 'ion') {
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(127,216,255,${k * 0.8})`;
+    } else { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(${p.c || '170,180,200'},${k * (p.a || 0.35)})`; }
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.3, p.r), 0, TAU); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+function burst(arr, x, y, n, speed, upSign) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU, v = speed * (0.25 + Math.random());
+    arr.push({ kind: i % 3 ? 'fire' : 'smoke', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * upSign, drag: 0.96, g: 0, r: 2 + Math.random() * 4, grow: i % 3 ? 4 : 14, life: 0.6 + Math.random() * 1.2, max: 1.8, c: '120,110,110', a: 0.6 });
+  }
+  if (arr.length > 900) arr.splice(0, arr.length - 900);
+}
+
+/* ---------- 1. Live spacecraft diagram on the design screen ---------- */
+let craftPrev = null, craftAnim = 0;
+function drawCraftDiagram() {
+  const c0 = $('#craftCv'); if (!c0 || !G.design) return;
+  const d = G.design;
+  const keys = { power: d.power, antenna: d.antenna, engine: d.engine, shield: d.shield, launcher: d.launcher, instr: d.instruments.join(','), prop: Math.round(d.propellantKg / 1000) };
+  const changed = craftPrev ? Object.keys(keys).filter(k => keys[k] !== craftPrev[k]) : Object.keys(keys);
+  craftPrev = keys;
+  if (craftAnim) cancelAnimationFrame(craftAnim);
+  const start = performance.now();
+  const frame = now => {
+    const c = $('#craftCv'); if (!c) return;
+    const t = reduced() ? 1 : Math.max(0, Math.min(1, (now - start) / 380));
+    paintCraft(c, G.design, OBJECTIVES[G.objective], changed, t);
+    craftAnim = t < 1 ? requestAnimationFrame(frame) : 0;
+  };
+  frame(start);
+}
+function paintCraft(c, d, o, changed, t) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = c.clientWidth || 320, H = c.clientHeight || 200;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = '#05070C'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(36,44,61,.45)'; x.lineWidth = 1; x.beginPath();
+  for (let gx = 0.5; gx < W; gx += 14) { x.moveTo(gx, 0); x.lineTo(gx, H); }
+  for (let gy = 0.5; gy < H; gy += 14) { x.moveTo(0, gy); x.lineTo(W, gy); }
+  x.stroke();
+  const ease = k => changed.includes(k) ? 1 - (1 - t) ** 3 : 1;
+  const pwr = POWER_SYSTEMS[d.power], ant = ANTENNAS[d.antenna], eng = ENGINES[d.engine], sh = SHIELDING[d.shield], lv = LAUNCH_VEHICLES[d.launcher];
+  const mode = o.landing ? 'surface' : 'orbit';
+  const S = Math.max(0.7, Math.min(1.25, H / 200, W / 300));
+  const cx = W / 2, busW = 58 * S, busH = 48 * S, busY = H * 0.29, busX = cx - busW / 2, busB = busY + busH, midY = busY + busH / 2;
+  const line = (ax, ay, bx, by, col, w = 1.2) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); };
+  const label = (txt, lx, ly, col = '#8A93A8', align = 'center') => { x.font = `${Math.round(9 * S)}px ui-monospace, monospace`; x.fillStyle = col; x.textAlign = align; x.fillText(txt, lx, ly); x.textAlign = 'left'; };
+
+  // solar wings (length ∝ chosen array area)
+  if (pwr.solarAreaM2 > 0) {
+    const e = ease('power'), avail = W / 2 - busW / 2 - 16 * S;
+    const L = avail * (0.18 + 0.82 * Math.min(1, pwr.solarAreaM2 / 12)) * e, wh = 24 * S;
+    for (const side of [-1, 1]) {
+      const x0 = side < 0 ? busX : busX + busW, yoke = 8 * S;
+      line(x0, midY, x0 + side * yoke, midY, '#A9B1C4', 2);
+      const px = side < 0 ? x0 - yoke - L : x0 + yoke;
+      const g = x.createLinearGradient(px, midY - wh / 2, px, midY + wh / 2); g.addColorStop(0, '#1f4f9a'); g.addColorStop(1, '#13306a');
+      x.fillStyle = g; x.fillRect(px, midY - wh / 2, L, wh);
+      x.strokeStyle = 'rgba(123,147,255,.55)'; x.lineWidth = 0.8; x.beginPath();
+      for (let k = 1; k < Math.floor(L / (9 * S)); k++) { x.moveTo(px + k * 9 * S, midY - wh / 2); x.lineTo(px + k * 9 * S, midY + wh / 2); }
+      x.moveTo(px, midY); x.lineTo(px + L, midY); x.stroke();
+      x.strokeStyle = '#7B93FF'; x.lineWidth = 1; x.strokeRect(px, midY - wh / 2, L, wh);
+    }
+    label(`${pwr.solarAreaM2} m² solar`, busX - 8 * S - L / 2, midY - wh / 2 - 5, '#7B93FF');
+  }
+  // RTG on a boom
+  if (pwr.rtgW > 0) {
+    const e = ease('power'), bx = busX + busW, by = busB - 6 * S;
+    const ex2 = bx + 26 * S * e, ey2 = by + 18 * S * e;
+    line(bx, by, ex2, ey2, '#A9B1C4', 1.5);
+    x.save(); x.translate(ex2, ey2); x.rotate(0.6); x.scale(e, e);
+    x.fillStyle = '#343A49'; x.fillRect(-5 * S, -9 * S, 10 * S, 18 * S);
+    x.strokeStyle = '#FFB938'; x.lineWidth = 1; for (let k = -7; k <= 7; k += 3.5) { x.beginPath(); x.moveTo(-9 * S, k * S); x.lineTo(9 * S, k * S); x.stroke(); }
+    x.restore();
+    label('RTG', ex2 + 14 * S, ey2 + 14 * S, '#FFB938');
+  }
+  // antenna (dish width grows with gain)
+  {
+    const e = ease('antenna'), mastTop = busY - 12 * S * e;
+    line(cx, busY, cx, mastTop, '#A9B1C4', 1.6);
+    if (ant.kbpsAt1AU < 1) { line(cx, mastTop, cx, mastTop - 14 * S * e, '#ECEFF6', 1.4); x.fillStyle = '#ECEFF6'; x.beginPath(); x.arc(cx, mastTop - 14 * S * e, 2 * S, 0, TAU); x.fill(); }
+    else {
+      const w = (10 + 12 * Math.log10(ant.kbpsAt1AU + 1)) * S * e, depth = w * 0.22;
+      x.beginPath(); x.ellipse(cx, mastTop - depth, w / 2, depth, 0, 0, Math.PI); x.closePath();
+      const g = x.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.addColorStop(0, '#9aa7c2'); g.addColorStop(0.5, '#eef2fb'); g.addColorStop(1, '#7c89a6');
+      x.fillStyle = g; x.fill(); x.strokeStyle = '#7B93FF'; x.lineWidth = 1; x.stroke();
+      line(cx, mastTop - depth * 0.4, cx, mastTop - depth * 2.2, '#ECEFF6', 1); x.fillStyle = '#ECEFF6'; x.fillRect(cx - 1.5, mastTop - depth * 2.2 - 2, 3, 3);
+    }
+  }
+  // tanks (size ∝ propellant) and engine below the bus
+  const fill = Math.min(1, d.propellantKg / PROPELLANT_SLIDER.maxKg);
+  const tankH = d.propellantKg > 0 ? (8 + 44 * Math.sqrt(fill)) * S * ease('prop') : 0;
+  const electric = eng.type === 'electric';
+  if (tankH > 0) {
+    const tw = busW * (electric ? 0.46 : 0.7), ty0 = busB;
+    const g = x.createLinearGradient(cx - tw / 2, 0, cx + tw / 2, 0); g.addColorStop(0, '#222A3D'); g.addColorStop(0.45, '#5C6784'); g.addColorStop(1, '#1A2030');
+    x.fillStyle = g; x.beginPath();
+    if (x.roundRect) x.roundRect(cx - tw / 2, ty0, tw, tankH, Math.min(tw / 2, tankH / 2, 10 * S)); else x.rect(cx - tw / 2, ty0, tw, tankH);
+    x.fill(); x.strokeStyle = '#A9B1C4'; x.lineWidth = 1; x.stroke();
+    x.fillStyle = 'rgba(123,147,255,.22)'; x.fillRect(cx - tw / 2 + 2, ty0 + tankH * 0.25, tw - 4, tankH * 0.7);
+    if (tankH > 16 * S) label(`${fmt(d.propellantKg)} kg`, cx, ty0 + tankH / 2 + 3, '#ECEFF6');
+  }
+  const engTop = busB + tankH, e2 = ease('engine');
+  let engBot = engTop;
+  if (electric) {
+    const r = 9 * S * e2; engBot = engTop + r * 1.6;
+    x.fillStyle = '#262F45'; x.fillRect(cx - r, engTop, r * 2, r * 1.2);
+    const g = x.createRadialGradient(cx, engTop + r * 1.2, 0, cx, engTop + r * 1.2, r * 1.6); g.addColorStop(0, 'rgba(127,216,255,.95)'); g.addColorStop(1, 'rgba(127,216,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, engTop + r * 1.2, r * 1.6, 0, Math.PI); x.fill();
+    label(`ION · Isp ${eng.ispS} s`, cx + r + 6, engTop + r, '#7fd8ff', 'left');
+  } else {
+    const size = (6 + Math.sqrt(eng.dryMassKg) * 2.2) * S * e2; engBot = engTop + size;
+    x.beginPath(); x.moveTo(cx - size * 0.2, engTop); x.lineTo(cx + size * 0.2, engTop); x.lineTo(cx + size * 0.55, engBot); x.lineTo(cx - size * 0.55, engBot); x.closePath();
+    const g = x.createLinearGradient(cx - size * 0.55, 0, cx + size * 0.55, 0); g.addColorStop(0, '#4a3a2a'); g.addColorStop(0.5, '#b08a5a'); g.addColorStop(1, '#3a2c20');
+    x.fillStyle = g; x.fill(); x.strokeStyle = '#FFB938'; x.lineWidth = 1; x.stroke();
+    label(`Isp ${eng.ispS} s`, cx + size * 0.6 + 6, engBot - 2, '#FFB938', 'left');
+  }
+  // landing legs / Mars heat shield
+  if (o.landing) {
+    const footY = engBot + 6 * S;
+    for (const side of [-1, 1]) {
+      const hx = side < 0 ? busX + 4 : busX + busW - 4, fx = cx + side * (busW / 2 + 20 * S);
+      line(hx, busB - 2, fx, footY, '#C6CCDB', 1.6); x.fillStyle = '#C6CCDB'; x.fillRect(fx - 5 * S, footY - 1, 10 * S, 3);
+    }
+    if (o.body === 'mars') {
+      x.beginPath(); x.ellipse(cx, footY + 8 * S, busW * 0.98, 6 * S, 0, 0, Math.PI); x.closePath();
+      x.fillStyle = 'rgba(255,185,56,.25)'; x.fill(); x.strokeStyle = '#FFB938'; x.setLineDash([3, 3]); x.stroke(); x.setLineDash([]);
+      label('heat shield + chute', cx, footY + 24 * S, '#FFB938');
+    }
+  }
+  // bus (outline thickness = shielding) with instrument modules on its face
+  {
+    const e = ease('shield');
+    x.fillStyle = '#0E121B'; x.fillRect(busX, busY, busW, busH);
+    x.fillStyle = 'rgba(255,185,56,.08)'; x.fillRect(busX, busY, busW, busH * 0.35);
+    x.strokeStyle = '#A9B1C4'; x.lineWidth = (1 + sh.mm * 0.32) * (0.4 + 0.6 * e); x.strokeRect(busX, busY, busW, busH);
+    const cols = ['#7B93FF', '#FFB938', '#3ED598', '#E58BFF'];
+    const list = d.instruments, ei = ease('instr');
+    const cw = (busW - 9) / 2, ch = Math.min(9 * S, (busH - 10) / 4 - 2);
+    list.slice(0, 8).forEach((id, i) => {
+      const ins = INSTRUMENTS[id], ok = ins.modes.includes(mode);
+      const bx = busX + 3 + (i % 2) * (cw + 3), by = busY + 4 + Math.floor(i / 2) * (ch + 2);
+      x.globalAlpha = ok ? ei : 0.45 * ei;
+      x.fillStyle = ok ? cols[i % 4] : '#4A5368'; x.fillRect(bx, by, cw, ch);
+      x.globalAlpha = 1;
+      x.font = `700 ${Math.max(6, Math.round(ch * 0.8))}px ui-monospace, monospace`; x.fillStyle = '#070A14'; x.textAlign = 'center';
+      x.fillText(abbr(ins.name), bx + cw / 2, by + ch * 0.82); x.textAlign = 'left';
+    });
+    if (!list.length) label('no instruments', cx, midY + 3, '#FF5468');
+  }
+  // header / legend
+  label('LIVE SPACECRAFT DIAGRAM', 8, 13, '#7B93FF', 'left');
+  label(`${sh.name} shielding`, 8, 26, '#8A93A8', 'left');
+  label(`→ ${lv.name}`, W - 8, 13, '#8A93A8', 'right');
+}
+
+/* ---------- 2–4. Flight cinematics ---------- */
+function cineStart(f, kind, ts) {
+  f.cine = { kind, t0: ts, t: 0, p: [], lastSec: 6, launched: false, done: false };
+  if (kind === 'landing') {
+    const o = f.a.o, c = f.cine;
+    c.ok = f.landingOk === true;
+    c.noProp = !!(f.dvAtArrival && f.dvAtArrival.have < f.dvAtArrival.need);
+    c.silent = c.ok && !!f.lost;
+    const r = mulberry32((G.seed * 31 + 7) >>> 0);
+    const ph = [r() * TAU, r() * TAU, r() * TAU];
+    c.terrain = Array.from({ length: 65 }, (_, i) => {
+      const u = i / 64; let h = Math.sin(u * 9 + ph[0]) * 0.5 + Math.sin(u * 23 + ph[1]) * 0.28 + Math.sin(u * 51 + ph[2]) * 0.12 + (r() - 0.5) * 0.12;
+      const flat = Math.min(1, Math.abs(u - 0.5) / 0.1); return h * flat * flat;
+    });
+    c.far = Array.from({ length: 33 }, (_, i) => Math.sin(i * 0.5 + ph[1]) * 0.6 + Math.sin(i * 1.3 + ph[2]) * 0.4);
+    c.rocks = Array.from({ length: 14 }, () => ({ u: r(), s: 0.4 + r(), d: r() }));
+    c.craters = o.body === 'moon' ? Array.from({ length: 6 }, () => ({ u: r(), w: 0.03 + r() * 0.06, d: r() })) : [];
+  }
+  const sk = $('#skipCine'); if (sk) sk.hidden = false;
+  const vp = $('.viewport'); if (vp) vp.classList.add('cine');
+}
+function runCine(f, ts) {
+  const c = f.cine; c.t = (ts - c.t0) / 1000;
+  if (c.kind === 'launch') {
+    const sec = Math.ceil(5 - c.t);
+    if (!c.launched && sec < c.lastSec && sec > 0) { c.lastSec = sec; beep(sec === 1 ? 760 : 520, 0.09, 'square', 0.03); }
+    if (!c.launched && (c.t >= 5 || c.skip)) {
+      c.launched = true; c.tl = c.t;
+      const m = f.milestones.shift(); f.day = m.day; handle(m);           // same launch milestone the loop would have run on day 0
+      c.ok = f.launchOk === true; c.massFail = f.a.wetKg > f.a.lv.leoKg;
+      updateTelemetry();
+    }
+    if (c.launched) {
+      const s = c.t - c.tl, end = reduced() ? 1.6 : c.ok ? 5.2 : 3.6;
+      if (s >= end || (c.skip && c.ok)) { if (c.ok) endCine(f); else c.done = true; }
+    }
+  } else if (c.manual) {
+    const M = c.manual;
+    if (M.endAt != null && (c.t >= M.endAt || c.skip)) { c.done = true; if (!f.ended) endCine(f); }
+    const sk2 = $('#skipCine'); if (sk2) sk2.hidden = M.endAt == null || c.done;
+    return;
+  } else {
+    const end = reduced() ? 2.4 : 7.6;
+    if (c.t >= end || c.skip) { c.done = true; if (!f.ended) endCine(f); }
+  }
+  const sk = $('#skipCine'); if (sk && f.cine && sk.hidden !== !!f.cine.done) sk.hidden = !!f.cine.done;
+}
+function endCine(f) { f.cine = null; const pc = $('#padCtl'); if (pc) pc.remove(); KEYS.up = KEYS.left = KEYS.right = false; const sk = $('#skipCine'); if (sk) sk.hidden = true; const vp = $('.viewport'); if (vp) vp.classList.remove('cine'); }
+
+function hud(lines, x0, y0, sz) {
+  ctx.font = `600 ${sz}px ui-monospace, monospace`; ctx.textAlign = 'left';
+  lines.forEach(([k, v, col], i) => {
+    ctx.fillStyle = 'rgba(138,147,168,.95)'; ctx.fillText(k, x0, y0 + i * (sz + 6));
+    ctx.fillStyle = col || '#ECEFF6'; ctx.fillText(v, x0 + sz * 5.2, y0 + i * (sz + 6));
+  });
+}
+function banner(text, sub, col, W, H, yf = 0.36) {
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${Math.round(Math.min(W / 14, H / 8))}px ui-monospace, monospace`;
+  ctx.fillStyle = 'rgba(5,7,12,.55)'; const w = Math.min(W - 20, ctx.measureText(text).width + 40);
+  ctx.fillRect(W / 2 - w / 2, H * yf, w, sub ? H * 0.2 : H * 0.13);
+  ctx.fillStyle = col; ctx.fillText(text, W / 2, H * yf + H * 0.095);
+  if (sub) { ctx.font = `600 ${Math.max(11, Math.round(H / 30))}px ui-monospace, monospace`; ctx.fillStyle = '#ECEFF6'; ctx.fillText(sub, W / 2, H * yf + H * 0.16); }
+  ctx.textAlign = 'left';
+}
+
+/* 2. Launch: countdown, ascent with plume particles and stage separation */
+function drawLaunch(f, c, W, H, dt) {
+  const rm = reduced(), lv = f.a.lv, sc = Math.max(0.6, H / 320);
+  const s = c.launched ? c.t - c.tl : c.t - 5;               // seconds since liftoff (negative during countdown)
+  const A = 34 * sc, s1H = 64 * sc, s2H = 26 * sc, fH = 20 * sc, w1 = 13 * sc, w2 = 11 * sc;
+  const SEP = 2.6, IGN = 2.9, EXP = c.massFail ? 1.3 : 1.8;
+  const failing = c.launched && !c.ok;
+  let st = rm && c.launched ? (c.ok ? 3.4 : EXP) : Math.max(0, s);     // reduced motion: one still frame
+  if (failing) st = Math.min(st, EXP);
+  const wy = !c.launched ? 0 : c.massFail ? 7 * sc * st : A * st * st;
+  const wx = c.ok && st > 1.2 ? 9 * sc * (st - 1.2) ** 2 : 0;
+  const vy = c.massFail ? 7 * sc : 2 * A * st, vx = c.ok && st > 1.2 ? 18 * sc * (st - 1.2) : 0;
+  const tilt = Math.atan2(vx, Math.max(1, vy));
+  const baseY = H * 0.84 - s1H, cam = Math.max(0, wy - (baseY - H * 0.5));
+  const TX = X => W / 2 + X - wx, TY = Y => baseY + cam - Y;
+  const k = Math.min(1, wy / (900 * sc));
+  // sky + stars
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, mixHex('#16345f', '#06080D', k)); g.addColorStop(1, mixHex('#3d6a9a', '#06080D', Math.min(1, k * 1.4)));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (k > 0.15) { for (const st2 of stars) { ctx.globalAlpha = st2.a * (k - 0.15); ctx.fillStyle = '#DDE4FF'; ctx.fillRect(st2.x * W, st2.y * H, st2.s, st2.s); } ctx.globalAlpha = 1; }
+  // ground, pad and tower
+  const gy = TY(-s1H);
+  if (gy < H + 40) {
+    ctx.fillStyle = '#131A26'; ctx.fillRect(0, gy, W, H - gy + 60);
+    ctx.fillStyle = '#242C3D'; ctx.fillRect(TX(-60 * sc), gy - 4 * sc, 120 * sc, 4 * sc);
+    const tx0 = TX(-34 * sc), th = (s1H + s2H + fH) * 1.05;
+    ctx.strokeStyle = '#59627A'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(tx0 - 8 * sc, gy - th, 8 * sc, th);
+    ctx.beginPath(); for (let yy = 0; yy < th; yy += 8 * sc) { ctx.moveTo(tx0 - 8 * sc, gy - yy); ctx.lineTo(tx0, gy - yy - 8 * sc); } ctx.stroke();
+    if (!c.launched) { ctx.beginPath(); ctx.moveTo(tx0, gy - th * 0.75); ctx.lineTo(TX(-w2 / 2), gy - th * 0.75); ctx.stroke(); }
+  }
+  // stage 1 after separation (falls away)
+  if (c.ok && st >= SEP) {
+    if (!c.s1) c.s1 = { x: wx, y: wy, vx, vy, rot: tilt, vr: 0.5 };
+    const p = c.s1; if (!rm) { p.vy -= 150 * sc * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+    else { p.x = wx - 20 * sc; p.y = wy - s1H * 1.6; p.rot = 0.5; }
+    ctx.save(); ctx.translate(TX(p.x), TY(p.y)); ctx.rotate(p.rot); drawStage1(w1, s1H, sc); ctx.restore();
+  }
+  // plume particles
+  const exploded = failing && s >= EXP;
+  const burning = c.launched && !exploded && (st < SEP || st > IGN);
+  const ax = Math.sin(tilt), ay = Math.cos(tilt);
+  const nozzle = st >= SEP && c.ok ? { x: wx, y: wy } : { x: wx - ax * s1H, y: wy - ay * s1H };
+  if (!rm && dt > 0) {
+    if (burning) {
+      const n = Math.round((st < SEP ? 420 : 220) * dt), spread = st < SEP ? 0.35 : 0.22;
+      for (let i = 0; i < n; i++) {
+        const sp = (160 + Math.random() * 120) * sc, a2 = (Math.random() - 0.5) * spread;
+        c.p.push({ kind: Math.random() < 0.82 ? 'fire' : 'smoke', x: nozzle.x + (Math.random() - 0.5) * w1 * 0.6, y: nozzle.y,
+          vx: -Math.sin(tilt + a2) * sp + vx * 0.3, vy: -Math.cos(tilt + a2) * sp + vy * 0.3, drag: 0.94, g: 0,
+          r: (2 + Math.random() * 3) * sc, grow: (st < 1 ? 26 : 10) * sc, life: 0.35 + Math.random() * 0.45, max: 0.8 });
+      }
+      if (st < 1.2) for (let i = 0; i < Math.round(160 * dt); i++) c.p.push({ kind: 'smoke', x: (Math.random() - 0.5) * 60 * sc, y: -s1H, vx: (Math.random() - 0.5) * 220 * sc, vy: Math.random() * 30 * sc, drag: 0.97, r: 6 * sc, grow: 22 * sc, life: 1.6, max: 1.6, a: 0.45 });
+    } else if (!c.launched && s > -1.2) {
+      for (let i = 0; i < Math.round(120 * dt); i++) c.p.push({ kind: 'smoke', x: (Math.random() - 0.5) * 30 * sc, y: -s1H, vx: (Math.random() - 0.5) * 120 * sc, vy: Math.random() * 20 * sc, drag: 0.97, r: 4 * sc, grow: 16 * sc, life: 1.4, max: 1.4, a: 0.4 });
+    }
+    if (failing && s >= EXP && !c.exploded) { c.exploded = true; burst(c.p, wx, wy - s1H * 0.3, 220, 160 * sc, 1); beep(90, 0.9, 'sawtooth', 0.05); }
+    stepParticles(c.p, dt);
+    if (c.p.length > 900) c.p.splice(0, c.p.length - 900);
+  }
+  drawParticles(c.p, TX, TY);
+  // rocket
+  if (!exploded) {
+    ctx.save(); ctx.translate(TX(wx), TY(wy)); ctx.rotate(tilt);
+    if (!(c.ok && st >= SEP)) drawStage1(w1, s1H, sc);
+    ctx.fillStyle = '#242C3D'; ctx.fillRect(-w2 / 2, -3 * sc, w2, 3 * sc);
+    ctx.fillStyle = '#e6ecf7'; ctx.fillRect(-w2 / 2, -s2H, w2, s2H - 3 * sc);
+    ctx.fillStyle = '#7B93FF'; ctx.fillRect(-w2 / 2, -s2H * 0.55, w2, 1.5 * sc);
+    ctx.beginPath(); ctx.moveTo(-w2 / 2 - 1, -s2H); ctx.quadraticCurveTo(-w2 / 2, -s2H - fH * 0.8, 0, -s2H - fH); ctx.quadraticCurveTo(w2 / 2, -s2H - fH * 0.8, w2 / 2 + 1, -s2H); ctx.closePath();
+    ctx.fillStyle = '#f4f7fd'; ctx.fill();
+    if (rm && burning) { ctx.fillStyle = 'rgba(255,185,56,.9)'; ctx.beginPath(); const yb = st >= SEP ? 0 : s1H; ctx.moveTo(-w1 * 0.4, yb); ctx.lineTo(w1 * 0.4, yb); ctx.lineTo(0, yb + 40 * sc); ctx.fill(); }
+    ctx.restore();
+  } else if (!rm) {
+    const fl = Math.max(0, 1 - (s - EXP) / 0.6);
+    if (fl > 0) { const gg = ctx.createRadialGradient(TX(wx), TY(wy - s1H * 0.3), 0, TX(wx), TY(wy - s1H * 0.3), 90 * sc); gg.addColorStop(0, `rgba(255,246,214,${fl})`); gg.addColorStop(1, 'rgba(255,107,58,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); }
+  }
+  // HUD
+  const sz = Math.max(10, Math.round(H / 30));
+  const prog = Math.max(0, Math.min(1, st / 5.2));
+  hud([[lv.name.toUpperCase(), ''], ['T+', c.launched ? `${String(Math.floor(Math.round(st * 28) / 60)).padStart(2, '0')}:${String(Math.round(st * 28) % 60).padStart(2, '0')}` : '—'],
+    ['ALT', `${fmt(c.ok ? prog * prog * 190 : wy / sc / 10)} km`, '#7B93FF'], ['VEL', `${(c.ok ? prog * 7.6 : st * 0.1).toFixed(2)} km/s`, '#7B93FF'],
+    ['STAGE', c.ok && st >= SEP ? '2' : '1']], 12, 30, sz);
+  if (!c.launched) {
+    ctx.textAlign = 'center'; ctx.font = `800 ${Math.round(H * 0.2)}px ui-monospace, monospace`; ctx.fillStyle = '#ECEFF6';
+    ctx.fillText(`T−${Math.max(1, Math.ceil(5 - c.t))}`, W / 2, H * 0.42);
+    ctx.font = `600 ${sz}px ui-monospace, monospace`; ctx.fillStyle = '#7B93FF'; ctx.fillText(`GO for launch · ${lv.name}`, W / 2, H * 0.42 + sz * 1.8); ctx.textAlign = 'left';
+  } else if (c.ok && st < 0.9) banner('LIFTOFF', null, '#3ED598', W, H, 0.08);
+  else if (c.ok && st >= SEP && st < SEP + 1.1) banner('STAGE SEPARATION', null, '#FFB938', W, H, 0.08);
+  else if (c.ok && st > 4.4) banner('ORBIT REACHED', null, '#3ED598', W, H, 0.08);
+  if (exploded || (rm && failing)) banner('VEHICLE LOST', c.massFail ? 'Too heavy to climb' : 'Launch vehicle failure', '#FF5468', W, H);
+}
+function drawStage1(w1, s1H, sc) {
+  const g = ctx.createLinearGradient(-w1 / 2, 0, w1 / 2, 0); g.addColorStop(0, '#9aa7c2'); g.addColorStop(0.45, '#f4f7fd'); g.addColorStop(1, '#8a97b3');
+  ctx.fillStyle = g; ctx.fillRect(-w1 / 2, 0, w1, s1H);
+  ctx.fillStyle = '#242C3D'; ctx.fillRect(-w1 / 2, s1H * 0.18, w1, 2 * sc); ctx.fillRect(-w1 / 2, s1H * 0.82, w1, 2 * sc);
+  ctx.fillStyle = '#343A49'; ctx.beginPath(); ctx.moveTo(-w1 * 0.35, s1H); ctx.lineTo(w1 * 0.35, s1H); ctx.lineTo(w1 * 0.45, s1H + 5 * sc); ctx.lineTo(-w1 * 0.45, s1H + 5 * sc); ctx.fill();
+}
+
+/* 3. Flight view: shaded bodies with glow, oriented spacecraft icon, burn flame */
+function drawBody(x, y, r, kind, lx, ly) {
+  const pal = { earth: ['#a8d4ff', '#2f6fd6', '#0a1f4a', '90,170,255'], moon: ['#f3f2ec', '#a7a8a3', '#3a3b40', '220,220,210'], mars: ['#ffb894', '#c8552f', '#4a1a0c', '255,120,80'] }[kind];
+  const gl = ctx.createRadialGradient(x, y, r * 0.7, x, y, r * 3); gl.addColorStop(0, `rgba(${pal[3]},.32)`); gl.addColorStop(1, `rgba(${pal[3]},0)`);
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, TAU); ctx.fill();
+  const g = ctx.createRadialGradient(x + lx * r * 0.35, y + ly * r * 0.35, r * 0.1, x, y, r);
+  g.addColorStop(0, pal[0]); g.addColorStop(0.6, pal[1]); g.addColorStop(1, pal[2]);
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+  if (kind === 'earth' && r > 8) { ctx.fillStyle = 'rgba(80,160,90,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.25, y - r * 0.1, r * 0.35, r * 0.5, 0.5, 0, TAU); ctx.ellipse(x + r * 0.45, y + r * 0.35, r * 0.25, r * 0.3, -0.4, 0, TAU); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - r, y - r * 0.95, r * 2, r * 0.22); }
+  if (kind === 'moon' && r > 5) { ctx.fillStyle = 'rgba(60,62,70,.35)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.2, r * 0.25, 0, TAU); ctx.arc(x + r * 0.3, y + r * 0.3, r * 0.18, 0, TAU); ctx.fill(); }
+  if (kind === 'mars' && r > 5) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - r, y - r, r * 2, r * 0.18); }
+  const sg = ctx.createLinearGradient(x + lx * r, y + ly * r, x - lx * r, y - ly * r);   // terminator (night side)
+  sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(0.55, 'rgba(0,0,0,.1)'); sg.addColorStop(1, 'rgba(2,4,10,.82)');
+  ctx.fillStyle = sg; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+  if (kind === 'earth') { ctx.strokeStyle = 'rgba(140,200,255,.7)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r + 0.8, Math.atan2(ly, lx) - 1.3, Math.atan2(ly, lx) + 1.3); ctx.stroke(); }
+}
+function drawCraftIcon(x, y, ang, burn, electric, ts, lost) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  if (burn) {
+    const L = reduced() ? 12 : 10 + Math.sin(ts / 45) * 2.5 + Math.random() * 3;
+    const g = ctx.createLinearGradient(-5, 0, -5 - L, 0);
+    if (electric) { g.addColorStop(0, 'rgba(200,240,255,.95)'); g.addColorStop(1, 'rgba(127,216,255,0)'); }
+    else { g.addColorStop(0, 'rgba(255,246,214,1)'); g.addColorStop(0.4, 'rgba(255,185,56,.9)'); g.addColorStop(1, 'rgba(255,107,58,0)'); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-5, -2.4); ctx.lineTo(-5 - L, 0); ctx.lineTo(-5, 2.4); ctx.closePath(); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.fillStyle = '#1f4f9a'; ctx.strokeStyle = '#7B93FF'; ctx.lineWidth = 0.8;
+  ctx.fillRect(-2.5, -11, 4, 7); ctx.strokeRect(-2.5, -11, 4, 7); ctx.fillRect(-2.5, 4, 4, 7); ctx.strokeRect(-2.5, 4, 4, 7);
+  ctx.fillStyle = lost ? '#FF5468' : '#ECEFF6';
+  ctx.beginPath(); ctx.moveTo(-5, -3); ctx.lineTo(3, -3); ctx.lineTo(7, 0); ctx.lineTo(3, 3); ctx.lineTo(-5, 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FFB938'; ctx.fillRect(-5, -1, 2, 2);
+  ctx.restore();
+}
+
+/* 4. Landing: side-view descent with terrain, altitude and velocity readouts */
+function drawLanding(f, c, W, H, dt, ts) {
+  const o = f.a.o, mars = o.body === 'mars', rm = reduced();
+  const D = 6.0, u = rm ? 1 : Math.min(1, c.t / D);
+  const groundY = H * 0.8, amp = H * 0.07;
+  const gAt = px => { const q = Math.max(0, Math.min(64, px / W * 64)), i = Math.floor(q), fr = q - i; const a = c.terrain[Math.min(64, i)], b = c.terrain[Math.min(64, i + 1)]; return groundY - (a + (b - a) * fr) * amp; };
+  // sky
+  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+  if (mars) { sky.addColorStop(0, '#22171c'); sky.addColorStop(1, '#a06d4b'); } else { sky.addColorStop(0, '#03060d'); sky.addColorStop(1, '#06080D'); }
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  if (!mars) {
+    for (const s of stars) { ctx.globalAlpha = s.a; ctx.fillStyle = '#DDE4FF'; ctx.fillRect(s.x * W, s.y * groundY * 0.9, s.s, s.s); } ctx.globalAlpha = 1;
+    drawBody(W * 0.82, H * 0.17, Math.max(9, H * 0.05), 'earth', -0.7, -0.3);
+  } else { ctx.fillStyle = 'rgba(255,240,220,.5)'; ctx.beginPath(); ctx.arc(W * 0.7, H * 0.12, Math.max(4, H * 0.018), 0, TAU); ctx.fill(); }
+  // far ridge
+  ctx.fillStyle = mars ? '#6e3a24' : '#252A35'; ctx.beginPath(); ctx.moveTo(0, groundY);
+  c.far.forEach((h, i) => ctx.lineTo(i / 32 * W, groundY - H * 0.1 - h * H * 0.04)); ctx.lineTo(W, groundY); ctx.closePath(); ctx.fill();
+  // ground
+  const gg = ctx.createLinearGradient(0, groundY - amp, 0, H); gg.addColorStop(0, mars ? '#b5582f' : '#8b909b'); gg.addColorStop(1, mars ? '#5a2512' : '#3c4048');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, H);
+  for (let i = 0; i <= 64; i++) ctx.lineTo(i / 64 * W, gAt(i / 64 * W)); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  for (const cr of c.craters) { const px = cr.u * W; ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(px, gAt(px) + 6 + cr.d * 14, cr.w * W, 3 + cr.d * 3, 0, 0, TAU); ctx.fill(); }
+  for (const rk of c.rocks) { const px = rk.u * W; if (Math.abs(rk.u - 0.5) < 0.07) continue; ctx.fillStyle = mars ? '#7a3519' : '#5d626d'; ctx.beginPath(); ctx.ellipse(px, gAt(px) + 2 + rk.d * 18, rk.s * H * 0.012, rk.s * H * 0.008, 0, Math.PI, 0); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(62,213,152,.6)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(W * 0.44, groundY + 2); ctx.lineTo(W * 0.56, groundY + 2); ctx.stroke(); ctx.setLineDash([]);
+  // kinematics (visual): success decelerates to ~1.6 m/s, failures hit fast
+  if (c.manual) return drawManualLanding(f, c, W, H, dt, ts, gAt);
+  const alt0 = mars ? 2400 : 2000, Treal = 95;
+  const fracAlt = c.ok ? (1 - u) ** 2 : (1 - u) ** 1.05;
+  const alt = alt0 * fracAlt;
+  const vel = c.ok ? 1.6 + 2 * alt0 * (1 - u) / Treal : alt0 / Treal * (1.1 + (c.noProp ? 1.8 : 0.7) * u);
+  const L = Math.max(10, H / 15), padX = W * 0.5;
+  const lx = padX + (1 - (1 - (1 - u) ** 2)) * W * 0.22 + (mars && u < 0.45 && !rm ? Math.sin(ts / 600) * 6 : 0);
+  const yb = gAt(lx) - fracAlt * (gAt(lx) - H * 0.16);
+  const chute = mars && u < 0.45;
+  const flame = !c.noProp && u < 1 && !chute;
+  const touched = u >= 1;
+  if (touched && !c.touched) {
+    c.touched = true;
+    if (c.ok) { beep(880, 0.15); if (!rm) for (let i = 0; i < 70; i++) c.p.push({ kind: 'smoke', x: lx + (Math.random() - 0.5) * L, y: yb, vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 40, drag: 0.95, r: 3, grow: 14, life: 1.4, max: 1.4, c: mars ? '200,130,90' : '190,190,195', a: 0.6 }); }
+    else { beep(90, 0.9, 'sawtooth', 0.05); if (!rm) burst(c.p, lx, yb - L * 0.4, 180, 180, 1); c.debris = Array.from({ length: 9 }, (_, i) => ({ dx: (Math.random() - 0.5) * L * 5, r: Math.random() * TAU, s: 0.3 + Math.random() * 0.5 })); }
+  }
+  // particles: plume and dust
+  if (!rm && dt > 0) {
+    if (flame) {
+      for (let i = 0; i < Math.round(160 * dt); i++) c.p.push({ kind: 'fire', x: lx + (Math.random() - 0.5) * L * 0.25, y: yb - L * 0.25, vx: (Math.random() - 0.5) * 30, vy: 120 + Math.random() * 80, drag: 0.93, r: 1.5 + Math.random() * 2, grow: 6, life: 0.25 + Math.random() * 0.25, max: 0.5 });
+      if (alt < alt0 * 0.12) for (let i = 0; i < Math.round(90 * dt); i++) { const sx = lx + (Math.random() - 0.5) * L * 1.5; c.p.push({ kind: 'smoke', x: sx, y: gAt(sx), vx: (sx - lx) * 6 + (Math.random() - 0.5) * 60, vy: -Math.random() * 25, drag: 0.96, r: 3, grow: 18, life: 1.2, max: 1.2, c: mars ? '200,130,90' : '190,190,195', a: 0.5 }); }
+    }
+    stepParticles(c.p, dt);
+  }
+  drawParticles(c.p, X => X, Y => Y);
+  // lander / wreck
+  if (!touched || c.ok) {
+    if (chute) {
+      const cy0 = yb - L * 4.6;
+      ctx.strokeStyle = 'rgba(236,239,246,.6)'; ctx.lineWidth = 0.8; ctx.beginPath();
+      for (const k of [-1, -0.4, 0.4, 1]) { ctx.moveTo(lx, yb - L); ctx.lineTo(lx + k * L * 1.5, cy0); } ctx.stroke();
+      ctx.fillStyle = '#FFB938'; ctx.beginPath(); ctx.ellipse(lx, cy0, L * 1.6, L * 0.9, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#ECEFF6'; for (const k of [-0.9, 0, 0.9]) ctx.fillRect(lx + k * L * 0.9 - L * 0.12, cy0 - L * 0.75, L * 0.24, L * 0.75);
+    } else if (mars && !rm && c.t < D * 0.45 + 1.5) {
+      const k2 = (c.t - D * 0.45) / 1.5; ctx.globalAlpha = Math.max(0, 1 - k2);
+      ctx.fillStyle = '#FFB938'; ctx.beginPath(); ctx.ellipse(lx + k2 * W * 0.25, yb - L * 4.6 - k2 * H * 0.3, L * 1.6, L * 0.9, 0.3, Math.PI, 0); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    if (rm && flame) { ctx.fillStyle = 'rgba(255,185,56,.9)'; ctx.beginPath(); ctx.moveTo(lx - L * 0.15, yb - L * 0.25); ctx.lineTo(lx + L * 0.15, yb - L * 0.25); ctx.lineTo(lx, yb + L * 0.5); ctx.fill(); }
+    // legs, body, foil, nozzle
+    ctx.strokeStyle = '#C6CCDB'; ctx.lineWidth = Math.max(1.2, L * 0.08); ctx.beginPath();
+    ctx.moveTo(lx - L * 0.45, yb - L * 0.55); ctx.lineTo(lx - L * 0.85, yb); ctx.moveTo(lx + L * 0.45, yb - L * 0.55); ctx.lineTo(lx + L * 0.85, yb); ctx.stroke();
+    ctx.fillStyle = '#C6CCDB'; ctx.fillRect(lx - L * 0.98, yb - 2, L * 0.26, 3); ctx.fillRect(lx + L * 0.72, yb - 2, L * 0.26, 3);
+    ctx.fillStyle = '#343A49'; ctx.beginPath(); ctx.moveTo(lx - L * 0.12, yb - L * 0.45); ctx.lineTo(lx + L * 0.12, yb - L * 0.45); ctx.lineTo(lx + L * 0.2, yb - L * 0.25); ctx.lineTo(lx - L * 0.2, yb - L * 0.25); ctx.fill();
+    ctx.fillStyle = '#d9b25c'; ctx.fillRect(lx - L * 0.6, yb - L * 1.05, L * 1.2, L * 0.6);
+    ctx.fillStyle = '#ECEFF6'; ctx.fillRect(lx - L * 0.6, yb - L * 1.05, L * 1.2, L * 0.14);
+    ctx.fillStyle = '#1f4f9a'; ctx.fillRect(lx - L * 1.25, yb - L * 1.0, L * 0.6, L * 0.3); ctx.fillRect(lx + L * 0.65, yb - L * 1.0, L * 0.6, L * 0.3);
+    ctx.strokeStyle = '#A9B1C4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, yb - L * 1.05); ctx.lineTo(lx, yb - L * 1.4); ctx.stroke();
+  } else if (c.debris) {
+    ctx.fillStyle = '#59627A'; for (const d of c.debris) { ctx.save(); ctx.translate(lx + d.dx, gAt(lx + d.dx) - 2); ctx.rotate(d.r); ctx.fillRect(-L * d.s, -L * d.s * 0.3, L * d.s * 2, L * d.s * 0.6); ctx.restore(); }
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(lx, gAt(lx) + 3, L * 1.6, L * 0.35, 0, 0, TAU); ctx.fill();
+  }
+  // HUD
+  const sz = Math.max(10, Math.round(H / 30));
+  const shown = touched ? (c.ok ? 1.6 : vel) : vel;
+  hud([[`${mars ? 'MARS' : 'MOON'} EDL`, ''], ['ALT', `${fmt(touched ? 0 : alt)} m`, '#7B93FF'], ['V-SPEED', `${shown.toFixed(1)} m/s`, shown > 5 ? '#FFB938' : '#7B93FF'],
+    ['MODE', chute ? 'Parachute' : c.noProp ? 'NO PROPELLANT' : touched ? 'Surface' : alt < alt0 * 0.1 ? 'Terminal descent' : 'Powered descent', c.noProp ? '#FF5468' : '#ECEFF6']], 12, 30, sz);
+  if (!touched && alt < alt0 * 0.35) { ctx.font = `600 ${sz}px ui-monospace, monospace`; ctx.fillStyle = '#FFB938'; ctx.fillText(`radio delay ${fmtDelay(lightDelaySeconds(f.a.geo.distanceKm(f.day, true)))}: landing is autonomous`, 12, 30 + 4 * (sz + 6) + 6); }
+  if (touched) {
+    if (c.ok) banner(`TOUCHDOWN · ${(1.6).toFixed(1)} m/s`, c.silent ? 'Landed safely, but the spacecraft lost power' : 'Safe on the surface', c.silent ? '#FFB938' : '#3ED598', W, H);
+    else banner(`CRASH · ${vel.toFixed(0)} m/s`, c.noProp ? 'Out of Δv: could not slow down' : 'Landing system failure', '#FF5468', W, H);
+  }
+}
+
+/* 4b. Manual landing: you fly the powered descent */
+function drawManualLanding(f, c, W, H, dt, ts, gAt) {
+  const o = f.a.o, mars = o.body === 'mars', rm = reduced(), M = c.manual, L = Math.max(10, H / 15);
+  const pxm = W * 0.46 / 450, TOP = H * 0.16, intro = 1.8;
+  // physics (starts after the intro card)
+  if (c.t >= intro && !M.resolved && dt > 0) {
+    const want = KEYS.up && M.fuel > 0, dir = (KEYS.right ? 1 : 0) - (KEYS.left ? 1 : 0);
+    M.thr += ((want ? 1 : 0) - M.thr) * Math.min(1, dt * 8);
+    const acc = M.thr * M.aMax;
+    M.vy += (acc - M.g) * dt; M.fuel -= acc * dt;
+    M.side = 0;
+    if (dir && M.fuel > 0) { M.vx += dir * 2.2 * dt; M.fuel -= 1.1 * dt; M.side = dir; }
+    M.fuel = Math.max(0, M.fuel);
+    M.x += M.vx * dt; M.alt += M.vy * dt;
+    if (Math.abs(M.x) > 470) { M.x = Math.sign(M.x) * 470; M.vx = 0; }
+    if (M.alt > 560) { M.alt = 560; M.vy = Math.min(0, M.vy); }
+    if (M.alt <= 0) { M.alt = 0; resolveManualLanding(f, c); const lx0 = W / 2 + M.x * pxm;
+      if (M.resolved && !c.ok) { c.touched = true; beep(90, 0.9, 'sawtooth', 0.05); if (!rm) burst(c.p, lx0, gAt(lx0) - L * 0.4, 180, 180, 1); c.debris = Array.from({ length: 9 }, () => ({ dx: (Math.random() - 0.5) * L * 5, r: Math.random() * TAU, s: 0.3 + Math.random() * 0.5 })); }
+      else if (c.ok) { c.touched = true; beep(880, 0.15); if (!rm) for (let i = 0; i < 70; i++) c.p.push({ kind: 'smoke', x: lx0 + (Math.random() - 0.5) * L, y: gAt(lx0), vx: (Math.random() - 0.5) * 220, vy: -Math.random() * 40, drag: 0.95, r: 3, grow: 14, life: 1.4, max: 1.4, c: mars ? '200,130,90' : '190,190,195', a: 0.6 }); } }
+  }
+  const lx = W / 2 + M.x * pxm, gy = gAt(lx);
+  const frac = Math.min(1.12, M.alt / 500), yb = gy - frac * (gy - TOP);
+  const burning = M.thr > 0.05 && !M.resolved;
+  if (!rm && dt > 0 && !M.resolved) {
+    if (burning) for (let i = 0; i < Math.round(190 * M.thr * dt * 1.2); i++) c.p.push({ kind: 'fire', x: lx + (Math.random() - 0.5) * L * 0.25, y: yb - L * 0.25, vx: (Math.random() - 0.5) * 30, vy: 120 + Math.random() * 80, drag: 0.93, r: 1.5 + Math.random() * 2, grow: 6, life: 0.25 + Math.random() * 0.25, max: 0.5 });
+    if (M.side) for (let i = 0; i < Math.round(60 * dt); i++) c.p.push({ kind: 'smoke', x: lx + M.side * -L * 0.65, y: yb - L * 0.8, vx: -M.side * (80 + Math.random() * 60), vy: (Math.random() - 0.5) * 20, drag: 0.92, r: 1.5, grow: 5, life: 0.35, max: 0.35, c: '230,235,255', a: 0.8 });
+    if (burning && M.alt < 70) for (let i = 0; i < Math.round(90 * M.thr * dt); i++) { const sx = lx + (Math.random() - 0.5) * L * 1.5; c.p.push({ kind: 'smoke', x: sx, y: gAt(sx), vx: (sx - lx) * 6 + (Math.random() - 0.5) * 60, vy: -Math.random() * 25, drag: 0.96, r: 3, grow: 18, life: 1.2, max: 1.2, c: mars ? '200,130,90' : '190,190,195', a: 0.5 }); }
+  }
+  if (!rm && dt > 0) stepParticles(c.p, dt);
+  drawParticles(c.p, X => X, Y => Y);
+  if (!M.resolved || c.ok) {
+    if (rm && burning) { ctx.fillStyle = 'rgba(255,185,56,.9)'; ctx.beginPath(); ctx.moveTo(lx - L * 0.15, yb - L * 0.25); ctx.lineTo(lx + L * 0.15, yb - L * 0.25); ctx.lineTo(lx, yb + L * 0.5); ctx.fill(); }
+    ctx.strokeStyle = '#C6CCDB'; ctx.lineWidth = Math.max(1.2, L * 0.08); ctx.beginPath();
+    ctx.moveTo(lx - L * 0.45, yb - L * 0.55); ctx.lineTo(lx - L * 0.85, yb); ctx.moveTo(lx + L * 0.45, yb - L * 0.55); ctx.lineTo(lx + L * 0.85, yb); ctx.stroke();
+    ctx.fillStyle = '#C6CCDB'; ctx.fillRect(lx - L * 0.98, yb - 2, L * 0.26, 3); ctx.fillRect(lx + L * 0.72, yb - 2, L * 0.26, 3);
+    ctx.fillStyle = '#343A49'; ctx.beginPath(); ctx.moveTo(lx - L * 0.12, yb - L * 0.45); ctx.lineTo(lx + L * 0.12, yb - L * 0.45); ctx.lineTo(lx + L * 0.2, yb - L * 0.25); ctx.lineTo(lx - L * 0.2, yb - L * 0.25); ctx.fill();
+    ctx.fillStyle = '#d9b25c'; ctx.fillRect(lx - L * 0.6, yb - L * 1.05, L * 1.2, L * 0.6);
+    ctx.fillStyle = '#ECEFF6'; ctx.fillRect(lx - L * 0.6, yb - L * 1.05, L * 1.2, L * 0.14);
+    ctx.fillStyle = '#1f4f9a'; ctx.fillRect(lx - L * 1.25, yb - L * 1.0, L * 0.6, L * 0.3); ctx.fillRect(lx + L * 0.65, yb - L * 1.0, L * 0.6, L * 0.3);
+    ctx.strokeStyle = '#A9B1C4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, yb - L * 1.05); ctx.lineTo(lx, yb - L * 1.4); ctx.stroke();
+  } else if (c.debris) {
+    ctx.fillStyle = '#59627A'; for (const d of c.debris) { ctx.save(); ctx.translate(lx + d.dx, gAt(lx + d.dx) - 2); ctx.rotate(d.r); ctx.fillRect(-L * d.s, -L * d.s * 0.3, L * d.s * 2, L * d.s * 0.6); ctx.restore(); }
+  }
+  // HUD
+  const sz = Math.max(10, Math.round(H / 30)), vy = -M.vy, safe = vy <= 3, hOk = Math.abs(M.vx) <= 1.5;
+  const fuelCol = M.fuel < M.fuel0 * 0.15 ? '#FF5468' : M.fuel < M.fuel0 * 0.35 ? '#FFB938' : '#ECEFF6';
+  hud([[`${mars ? 'MARS' : 'MOON'} · MANUAL`, ''], ['ALT', `${fmt(M.alt)} m`, '#7B93FF'],
+    ['V-SPEED', `${fmt1(vy)} m/s`, safe ? '#3ED598' : vy > 6 ? '#FF5468' : '#FFB938'], ['H-SPEED', `${fmt1(M.vx)} m/s`, hOk ? '#3ED598' : '#FFB938'],
+    ['FUEL', `${fmt(M.fuel)} m/s`, fuelCol], ['THRUST', `${Math.round(M.thr * 100)}%`, '#ECEFF6']], 12, 30, sz);
+  // pad offset marker
+  const off = M.x; ctx.font = `600 ${sz}px ui-monospace, monospace`; ctx.fillStyle = Math.abs(off) <= 58 ? '#3ED598' : '#8A93A8'; ctx.textAlign = 'right';
+  ctx.fillText(`pad ${off === 0 ? '·' : off > 0 ? '◀' : '▶'} ${fmt(Math.abs(off))} m`, W - 14, 62); ctx.textAlign = 'left';
+  if (c.t < intro) banner('YOU HAVE THE CONTROLS', 'Hold SPACE / ↑ to thrust · ← → to steer · land softly on the green pad', '#7B93FF', W, H);
+  else if (!M.resolved) {
+    ctx.font = `600 ${Math.max(10, sz - 1)}px ui-monospace, monospace`; ctx.fillStyle = 'rgba(198,204,219,.8)'; ctx.textAlign = 'center';
+    ctx.fillText(M.fuel <= 0 ? 'OUT OF FUEL' : 'Under 3 m/s down · under 1.5 m/s sideways · on the pad', W / 2, H - 78); ctx.textAlign = 'left';
+  } else if (c.ok) banner(`TOUCHDOWN · ${fmt1(M.vyHit)} m/s`, c.silent ? 'Landed safely, but the spacecraft lost power' : 'Soft landing. Well flown!', c.silent ? '#FFB938' : '#3ED598', W, H);
+  else banner(`CRASH · ${fmt1(M.vyHit)} m/s`, c.crashWhy, '#FF5468', W, H);
+}
+
+/* ---------- Anomalies ---------- */
+function effectChips(op, a) {
+  const c = [];
+  if (op.costM) c.push(['cost', `−$${op.costM}M`]);
+  if (op.propKg) c.push(['', `−${op.propKg} kg propellant`]);
+  if (op.propPct) c.push(['', `−${op.propPct}% propellant`]);
+  if (op.dvExtraMs) c.push(['', `+${op.dvExtraMs} m/s Δv needed`]);
+  if (op.sciencePct) c.push(['', `−${op.sciencePct}% science`]);
+  if (op.doseKrad) c.push(['', `+${fmt1(op.doseKrad * a.sh.attenuation)} krad`]);
+  if (op.powerPct) c.push(['', `−${op.powerPct}% solar power`]);
+  if (op.risk) { const p = a.pwr.rtgW && op.risk.pIfRtg != null ? op.risk.pIfRtg : op.risk.p; c.push(['risk', `${Math.round(p * 100)}% risk: ${op.risk.lose ? 'mission loss' : riskSummary(op.risk.effects)}`]); }
+  if (!c.length) c.push(['free', 'no cost']);
+  return c.map(([k, t]) => `<span class="chip ${k}">${t}</span>`).join('');
+}
+function riskSummary(e) { return e.sciencePct ? `−${e.sciencePct}% science` : e.dvExtraMs ? `+${e.dvExtraMs} m/s Δv` : 'setback'; }
+function applyEffects(f, e) {
+  if (e.costM) f.extraCost += e.costM;
+  if (e.propKg) f.prop = Math.max(0, f.prop - e.propKg);
+  if (e.propPct) f.prop *= 1 - e.propPct / 100;
+  if (e.dvExtraMs) f.dvExtra += e.dvExtraMs;
+  if (e.sciencePct) f.sciMult *= 1 - e.sciencePct / 100;
+  if (e.doseKrad) f.dose += e.doseKrad * f.a.sh.attenuation;
+  if (e.powerPct) f.powerMult *= 1 - e.powerPct / 100;
+}
+function showAnomaly(an) {
+  const f = G.flight, a = f.a, p = player();
+  const m = $('#modal');
+  beep(880, 0.15, 'square', 0.04); setTimeout(() => beep(660, 0.15, 'square', 0.04), 180);
+  m.innerHTML = `<div class="dialog">
+    <div class="alarm"><i></i> MASTER ALARM · DAY ${fmt(f.day)} · SIMULATION PAUSED</div>
+    <h2 id="anomTitle">${esc(an.title)}</h2>
+    <p>${esc(an.text)}</p>
+    <p class="muted" style="font-size:.85rem"><span class="pchip" style="background:${p.color}"></span> ${esc(p.name)}, your call. Radio delay: ${fmtDelay(lightDelaySeconds(a.geo.distanceKm(f.day, a.o.landing)))} each way.</p>
+    ${an.options.map((op, i) => `<button class="choice" data-i="${i}"><span class="t">${i + 1}. ${esc(op.label)}</span><span class="chips">${effectChips(op, a)}</span></button>`).join('')}
+    <p class="lesson">${esc(an.lesson)}</p></div>`;
+  m.hidden = false;
+  const first = m.querySelector('.choice'); if (first) first.focus();
+  m.querySelectorAll('.choice').forEach(b => b.onclick = () => resolveAnomaly(an, an.options[+b.dataset.i]));
+}
+function resolveAnomaly(an, op) {
+  const f = G.flight, a = f.a;
+  $('#modal').hidden = true; beep(600, 0.06);
+  applyEffects(f, op);
+  let text = `${an.title}: ${op.label}. `, cls = 'warn', lost = null;
+  if (op.risk) {
+    const p = a.pwr.rtgW && op.risk.pIfRtg != null ? op.risk.pIfRtg : op.risk.p;
+    if (f.rng() < p) {
+      if (op.risk.lose) lost = op.risk.lose;
+      else { applyEffects(f, op.risk.effects); text += op.risk.text; cls = 'bad'; }
+    } else { text += op.result; cls = 'good'; }
+  } else text += op.result;
+  f.decisions.push({ title: an.title, choice: op.label, lesson: an.lesson });
+  if (lost) { logF(text, 'warn'); f.paused = false; loseMission(lost); return; }
+  logF(text, cls);
+  f.paused = false; $('#pause') && ($('#pause').textContent = 'Pause');
+  updateTelemetry();
+}
+
+/* ---------- Report ---------- */
+function buildReport(f) {
+  const a = f.a, o = a.o, checks = [];
+  const add = (cls, title, text) => checks.push({ cls, title, text });
+  add(a.wetKg > a.lv.leoKg ? 'bad' : 'good', 'Launch mass', a.wetKg > a.lv.leoKg
+    ? `${fmt(a.wetKg)} kg was more than the ${a.lv.name} can lift (${fmt(a.lv.leoKg)} kg). Lighter parts or a bigger rocket were needed.`
+    : `${fmt(a.wetKg)} kg launched on the ${a.lv.name} (capacity ${fmt(a.lv.leoKg)} kg, ${pct(a.wetKg / a.lv.leoKg)} used).`);
+  if (f.launchOk === false && a.wetKg <= a.lv.leoKg) add('bad', 'Launch', `The rocket failed. With ${(a.lv.reliability * 100).toFixed(1)}% reliability this happens sometimes; more reliable vehicles cost more.`);
+  if (f.dvAtArrival) {
+    const { need, have } = f.dvAtArrival;
+    add(have < need ? 'bad' : have < need * 1.05 ? 'warn' : 'good', 'Δv budget', have < need
+      ? `Needed ${fmt(need)} m/s (${fmt(a.dvReq)} planned + ${fmt(f.dvExtra)} from anomalies) but only ${fmt(have)} m/s remained. More propellant or higher Isp would have saved it.`
+      : `Needed ${fmt(need)} m/s and had ${fmt(have)} m/s: margin ${fmt(have - need)} m/s (${pct((have - need) / need)}).`);
+  } else if (f.launchOk) add(a.dvAvail < a.dvReq ? 'bad' : 'good', 'Δv budget', `Designed with ${fmt(a.dvAvail)} m/s for ${fmt(a.dvReq)} m/s required.`);
+  if (a.electric) add(a.ionFactor < 0.4 ? 'bad' : a.ionFactor < 1 ? 'warn' : 'good', 'Electric propulsion power', `The thruster had ${pct(a.ionFactor)} of the ${a.eng.powerW} W it needs at ~${fmt1((1 + o.sunDistanceAU) / 2)} AU. ${a.ionFactor < 1 ? 'Larger solar arrays give full thrust.' : ''} Slow spirals also added Van Allen belt radiation.`);
+  const gen = solarPowerW(a.pwr.solarAreaM2, o.sunDistanceAU, o.surfaceDustFactor * f.powerMult) + a.pwr.rtgW;
+  add(gen < a.busNeedW ? 'bad' : gen < a.demandW ? 'warn' : 'good', 'Power at target',
+    `Generated ${fmt(gen)} W for a demand of ${fmt(a.demandW)} W. ${o.sunDistanceAU > 1.1 ? `At ${o.sunDistanceAU} AU sunlight is 1/${fmt1(o.sunDistanceAU ** 2)} as strong as at Earth (inverse-square law).` : ''}${o.surfaceDustFactor < 1 ? ' Dust cuts output further.' : ''}${f.powerMult < 1 ? ` Damage removed ${pct(1 - f.powerMult)} of solar output.` : ''}`);
+  add(a.commFrac < 0.6 ? 'bad' : a.commFrac < 1 ? 'warn' : 'good', 'Communications',
+    `The ${a.ant.name} gave ${fmt1(a.rateKbps)} kbps at a mean ${a.commAU < 0.01 ? fmtDist(a.commKm) : fmt1(a.commAU) + ' AU'} for ${fmt(a.needKbps)} kbps of instrument data${a.commFrac < 1 ? `: ${pct(1 - a.commFrac)} of the data never reached Earth. Data rate falls with distance squared` : ''}. Radio delay was ${fmtDelay(lightDelaySeconds(a.commKm))}.`);
+  add(f.dose > a.tol ? 'bad' : f.dose > a.tol * 0.8 ? 'warn' : 'good', 'Radiation', `Accumulated ${fmt1(f.dose)} krad behind ${a.sh.name} (tolerance ${a.tol} krad).${f.dose > a.tol ? ' Electronics degraded and science fell by 40%.' : ''}`);
+  const spent = a.costM + f.extraCost;
+  add(spent > o.budgetM ? 'bad' : 'good', 'Budget', `Spent $${fmt(spent)}M of the $${o.budgetM}M cap ($${fmt(a.costM)}M design + $${fmt(f.extraCost)}M anomaly responses).`);
+  if (a.instr.length > a.usable.length) add('warn', 'Instrument choice', `${a.instr.length - a.usable.length} instrument(s) could not operate on a ${o.landing ? 'lander' : 'orbiter'}. That mass and money produced no science.`);
+  const science = Math.round(f.science);
+  add(science >= o.minScience ? 'good' : science > 0 ? 'warn' : 'bad', 'Science return', `${fmt(science)} science points against a goal of ${o.minScience}.`);
+  const completed = !f.lost && f.day >= f.total - 1e-6;
+  // Lost before reaching the science phase = failure (flyby data is a consolation); lost during operations with data = partial.
+  const outcome = completed && science >= o.minScience ? 'success' : (f.lost && !f.arrived) || science <= 0 ? 'failure' : 'partial';
+  const budgetDelta = o.budgetM - spent;
+  // Unspent budget only counts when the mission completed; overruns always cost points.
+  const budgetPts = budgetDelta >= 0 ? (completed ? budgetDelta * SCORING.pointsPerMUnderBudget : 0) : budgetDelta * SCORING.penaltyPerMOverBudget;
+  let score = science * SCORING.pointsPerScience + budgetPts + (outcome === 'success' ? SCORING.successBonus : 0);
+  if (outcome === 'failure') score = Math.min(score, 0);
+  score = Math.max(0, Math.round(score));
+  let why;
+  if (f.lost) why = f.lost;
+  else if (outcome === 'success') why = `The spacecraft completed its ${o.opsDays}-day mission and met the science goal.`;
+  else {
+    const weak = checks.filter(c => c.cls !== 'good' && c.title !== 'Science return').map(c => c.title.toLowerCase());
+    if (f.sciMult < 0.999) weak.push(`anomaly responses (−${pct(1 - f.sciMult)} science)`);
+    if (f.ionOps < 1) weak.push('a late arrival');
+    why = `The mission survived but returned only ${fmt(science)} of the ${o.minScience} science points needed, ${weak.length ? `mainly because of ${weak.slice(0, 3).join(', ')}` : 'because the instrument suite was too small for the goal'}.`;
+  }
+  return { outcome, score, science, spent, checks, why };
+}
+function showReport() {
+  const f = G.flight; if (!f || f.reported) return;
+  f.reported = true; $('#modal').hidden = true; setStep(4);
+  const r = buildReport(f), a = f.a, p = player();
+  const entry = { name: p.name, color: p.color, objective: a.o.name, outcome: r.outcome, score: r.score, science: r.science, cost: Math.round(r.spent), seed: G.seed, date: new Date().toISOString().slice(0, 10) };
+  G.results.push(entry);
+  const board = loadBoard(); board.push(entry); board.sort((x, y) => y.score - x.score); saveBoard(board);
+  window.scrollTo(0, 0);
+  const last = G.turn >= G.players.length - 1;
+  const label = { success: 'Mission success', partial: 'Partial success', failure: 'Mission failure' }[r.outcome];
+  app.innerHTML = `
+  <div class="report">
+    <section class="panel">
+      <div class="row"><span class="pchip" style="background:${p.color}"></span><span class="muted">${esc(p.name)} · ${a.o.icon} ${a.o.name}</span></div>
+      <h2 class="outcome ${r.outcome}">${label}</h2>
+      <p style="font-size:1.05rem">${esc(r.why)}</p>
+      <div class="row"><div><div class="muted" style="font-size:.8rem">SCORE</div><div class="score">${fmt(r.score)}</div></div><span class="spacer"></span>
+        <div class="muted mono" style="font-size:.8rem;text-align:right">${fmt(r.science)} sci × ${SCORING.pointsPerScience}<br>budget ${r.spent <= a.o.budgetM ? (f.lost ? 'bonus forfeited' : '+$' + fmt(a.o.budgetM - r.spent) + 'M') : '−$' + fmt(r.spent - a.o.budgetM) + 'M'}${r.outcome === 'success' ? `<br>+${SCORING.successBonus} success bonus` : ''}</div></div>
+      <h3 style="margin-top:14px">Why it ${r.outcome === 'failure' ? 'failed' : r.outcome === 'partial' ? 'fell short' : 'worked'}</h3>
+      ${r.checks.map(c => `<div class="rcheck ${c.cls}"><span class="ic">${c.cls === 'good' ? '✓' : c.cls === 'warn' ? '!' : '✗'}</span><div><b>${c.title}</b><span>${esc(c.text)}</span></div></div>`).join('')}
+    </section>
+    <section class="grid">
+      <div class="panel"><h3>Your decisions</h3>${f.decisions.length ? f.decisions.map(d => `<p><b>${esc(d.title)}</b><br><span class="muted">${esc(d.choice)}</span><br><span style="font-size:.85rem">${esc(d.lesson)}</span></p>`).join('') : '<p class="muted">No anomalies were reached.</p>'}</div>
+      <div class="panel"><h3>Mission timeline</h3><div class="log" style="max-height:260px">${f.log.map(e => `<div><span class="d">day ${e.day < 10 ? e.day.toFixed(1) : fmt(e.day)}</span><span class="${e.cls}">${esc(e.text)}</span></div>`).join('')}</div></div>
+      <div class="panel"><h3>Real mission</h3><p>${esc(a.o.realMission)}</p></div>
+      <div class="row">
+        <button class="btn" id="retry">Redesign &amp; fly again</button>
+        <button class="btn primary" id="next">${last ? 'Final leaderboard →' : `Next: ${esc(G.players[G.turn + 1].name)} →`}</button>
+      </div>
+      <p class="muted" style="font-size:.8rem">Flying again replaces this turn's result for ${esc(p.name)}.</p>
+    </section>
+  </div>`;
+  setTitle(`${label} · ${a.o.name}`); focusHeading();
+  beep(r.outcome === 'success' ? 990 : r.outcome === 'partial' ? 660 : 220, 0.3, 'triangle');
+  $('#retry').onclick = () => { G.results.pop(); const b = loadBoard(); const i = b.findIndex(x => x === entry || (x.name === entry.name && x.score === entry.score && x.date === entry.date && x.objective === entry.objective)); if (i >= 0) { b.splice(i, 1); saveBoard(b); } G.flight = null; showDesign(true); };
+  $('#next').onclick = () => { G.flight = null; if (last) showLeaderboard(); else { G.turn++; showObjective(); } };
+}
+
+/* ---------- Leaderboard ---------- */
+function rowsHtml(list, mark) {
+  return list.map((e, i) => `<tr class="${mark && mark.includes(e) ? 'me' : ''}"><td>${i + 1}</td><td><span class="pchip" style="background:${e.color || '#7B93FF'}"></span> ${esc(e.name)}</td><td>${esc(e.objective)}</td>
+    <td class="tag-${e.outcome[0]}">${e.outcome}</td><td class="n">${fmt(e.science)}</td><td class="n">$${fmt(e.cost)}M</td><td class="n"><b>${fmt(e.score)}</b></td></tr>`).join('');
+}
+function leaderboardHtml(session, compact) {
+  const all = loadBoard().slice(0, 10);
+  const head = '<tr><th>#</th><th>Player</th><th>Objective</th><th>Outcome</th><th class="n">Science</th><th class="n">Cost</th><th class="n">Score</th></tr>';
+  return `${session ? `<section class="panel" style="margin-bottom:14px"><h3>This game</h3><div style="overflow-x:auto"><table>${head}${rowsHtml(session)}</table></div></section>` : ''}
+    <section class="panel" style="${compact ? 'margin-top:18px' : ''}"><div class="row"><h3 style="margin:0">All-time top 10 on this device</h3><span class="spacer"></span>${all.length ? '<button class="btn small" id="clearBoard">Clear</button>' : ''}</div>
+    ${all.length ? `<div style="overflow-x:auto"><table>${head}${rowsHtml(all, session)}</table></div>` : '<p class="muted" style="margin-top:8px">No missions flown yet.</p>'}</section>`;
+}
+function bindBoardClear() { const c = $('#clearBoard'); if (c) c.onclick = () => { saveBoard([]); try { localStorage.removeItem(LEADERBOARD_KEY); } catch (e) {} c.closest('section').querySelector('table')?.remove(); c.remove(); }; }
+function showLeaderboard() {
+  $('#turnInfo').innerHTML = ''; setStep(4); setTitle('Debrief');
+  const session = [...G.results].sort((x, y) => y.score - x.score);
+  const w = session[0];
+  window.scrollTo(0, 0);
+  app.innerHTML = `
+    <h1>${G.players.length > 1 && w ? `${esc(w.name)} wins mission control!` : 'Mission debrief'}</h1>
+    <p class="muted">Seed ${G.seed}: every player faced the same random rolls, so differences come from design and decisions.</p>
+    ${leaderboardHtml(session, false)}
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="again">Play again (same crew, new seed)</button><button class="btn" id="setup">New crew</button></div>`;
+  $('#again').onclick = () => { G.seed = Math.floor(Math.random() * 900000) + 100000; G.turn = 0; G.results = []; showObjective(); };
+  $('#setup').onclick = () => { G.seed = 0; showSetup(); };
+  bindBoardClear(); focusHeading();
+}
+
+/* ---------- Keyboard ---------- */
+window.addEventListener('keydown', e => {
+  const m = $('#modal');
+  const fl = G.flight;
+  if (fl && fl.cine && fl.cine.manual && fl.cine.manual.endAt == null) { const k = keyOf(e.code); if (k) { e.preventDefault(); KEYS[k] = true; } return; }
+  if (!m.hidden && e.key === 'Tab') {
+    const bs = [...m.querySelectorAll('.choice')]; if (!bs.length) return;
+    const i = bs.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? bs.length - 1 : i - 1) : (i + 1) % bs.length;
+    e.preventDefault(); bs[n].focus(); return;
+  }
+  if (!m.hidden && /^[1-4]$/.test(e.key)) { const b = m.querySelector(`.choice[data-i="${+e.key - 1}"]`); if (b) { e.preventDefault(); b.click(); } return; }
+  if (G.flight && m.hidden && $('#pause') && e.code === 'Space' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') { e.preventDefault(); $('#pause').click(); }
+});
+
+const muteBtn = $('#mute');
+muteBtn.setAttribute('aria-pressed', String(muted));
+muteBtn.onclick = () => { muted = !muted; muteBtn.setAttribute('aria-pressed', String(muted)); try { localStorage.setItem('stellaris.muted', muted ? '1' : '0'); } catch (e) { /* ignore */ } if (!muted) beep(660); };
+
+window.addEventListener('keyup', e => { const k = keyOf(e.code); if (k && KEYS[k]) { e.preventDefault(); KEYS[k] = false; } });
+window.addEventListener('blur', () => { KEYS.up = KEYS.left = KEYS.right = false; });
+
+showSetup();
+</script>
+</body>
+  </html>
