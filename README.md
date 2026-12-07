@@ -2,7 +2,7 @@
 
 A turn-based space mission design game: pick an objective, build a spacecraft within a budget, launch it to the Moon or Mars, and read a report that explains why the mission worked or failed.
 
-![StellarIS start screen](docs/stellaris.png)
+![StellarIS start screen](docs/stellaris.svg)
 
 **Play it in the browser: [mahmood-omran.github.io/stellaris](https://mahmood-omran.github.io/stellaris/)**
 
@@ -61,7 +61,7 @@ Open `index.html` in any modern browser. That's it: the whole game is one self-c
 
 ```
 index.html          the whole game: markup, styles, physics models and game logic
-docs/stellaris.png  screenshot of the start screen
+docs/stellaris.svg  screenshot of the start screen
 LICENSE             MIT
 ```
 
